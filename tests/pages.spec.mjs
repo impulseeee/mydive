@@ -71,9 +71,9 @@ test('静态网页可在仓库子路径打开下载页，所有下载指向指�
   await page.goto(root + 'download/')
   await expect(page.getByRole('heading', { name: '下载 Aeris' })).toBeVisible()
   const files = await page.locator('a.download-item').evaluateAll((els) => els.map((a) => a.href))
-  const base = 'https://github.com/impulseeee/mydive/releases/download/v1.0.0/'
+  const base = 'https://github.com/impulseeee/mydive/releases/download/v1.1.0/'
   const names = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64', 'Web', 'Source'].map(
-    (s) => 'Aeris-1.0.0-' + s + '.zip',
+    (s) => 'Aeris-1.1.0-' + s + '.zip',
   )
   expect(files).toEqual([...names, 'Aeris-SHA256.txt'].map((name) => base + name))
   await button(page, '语音助手').click()
@@ -83,6 +83,23 @@ test('静态网页可在仓库子路径打开下载页，所有下载指向指�
   await page.setViewportSize({ width: 360, height: 700 })
   await button(page, '返回助手').click()
   await expect(button(page, '开始说话')).toBeVisible()
+})
+test('网页版对本机启动请求说明限制，提供真实的新标签入口，不调用对话接口', async ({ page }) => {
+  await page.goto(root)
+  const before = provider.received.length
+  await ask(page, '打开浏览器。')
+  await expect(page.locator('.markdown')).toContainText('网页版无法启动')
+  const tab = page.waitForEvent('popup')
+  await page.getByRole('link', { name: '打开新标签页' }).click()
+  const opened = await tab
+  expect(opened.url()).toBe('about:blank')
+  await opened.close()
+  expect(provider.received.length).toBe(before)
+  await expect(button(page, '重新生成')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Aeris 桌面版' })).toHaveAttribute(
+    'href',
+    'https://impulseeee.github.io/mydive/download/',
+  )
 })
 test('独立网页无需密钥就能手动调用内置 MCP', async ({ page }) => {
   await page.goto(root + '#mcp')

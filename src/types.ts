@@ -76,6 +76,7 @@ export type Settings = {
   instruction: string
   animations: boolean
   autoSend: boolean
+  directLaunch: boolean
 }
 export type Approval = {
   type: 'approval'
@@ -104,6 +105,8 @@ export type Message = {
   frame?: string
   attachment?: string
   spoken?: boolean
+  localCommand?: boolean
+  newTab?: boolean
 }
 export type Conversation = { id: string; title: string; messages: Message[]; updated: number }
 export type Attachment = { image?: string; text?: string; name: string; frameId?: string }

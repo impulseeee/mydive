@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clipboard,
   Copy,
+  ExternalLink,
   FileText,
   Mic,
   MousePointer2,
@@ -335,6 +336,17 @@ export function Thread({
                   return image ? <InteractiveFrame key={n} marker={p} image={image} /> : null
                 })}
                 {!!m.content && <Text content={m.content} />}
+                {m.newTab && (
+                  <a
+                    className="btn small local-tab"
+                    href="about:blank"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    <ExternalLink />
+                    打开新标签页
+                  </a>
+                )}
                 {m.error && (
                   <p className="turn-notice red" role="alert">
                     {m.error}
@@ -375,7 +387,7 @@ export function Thread({
                         </IconButton>
                       </>
                     )}
-                    {i === messages.length - 1 && (
+                    {i === messages.length - 1 && !m.localCommand && (
                       <IconButton label="重新生成" onClick={retry}>
                         <RotateCw />
                       </IconButton>

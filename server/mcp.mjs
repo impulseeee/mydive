@@ -50,7 +50,7 @@ export function calculate(expression) {
 }
 const text = (val) => ({ content: [{ type: 'text', text: String(val) }] })
 export function toolbox() {
-  const s = new McpServer({ name: 'aeris-toolbox', version: '1.0.0' })
+  const s = new McpServer({ name: 'aeris-toolbox', version: '1.1.0' })
   s.registerTool(
     'calculator',
     {
@@ -134,7 +134,7 @@ export async function openMcp(
   config,
   { local = false, desktop = false, signal = new AbortController().signal } = {},
 ) {
-  const client = new Client({ name: 'Aeris', version: '1.0.0' }, { capabilities: {} })
+  const client = new Client({ name: 'Aeris', version: '1.1.0' }, { capabilities: {} })
   let transport,
     server,
     closed = false

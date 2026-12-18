@@ -56,15 +56,15 @@ function ModePicker({
         className={'mode-btn ' + (guide ? '' : 'act')}
         aria-expanded={open}
         onClick={() => toggle(!open)}
-        title="桌面控制模式"
+        title="屏幕操作模式"
       >
         <ShieldCheck size={17} />
-        <span>{guide ? '仅指引' : '确认后操作'}</span>
+        <span>{guide ? (config.desktop ? '屏幕指引' : '仅指引') : '确认后操作'}</span>
         <ChevronDown size={14} />
       </button>
       {open && (
         <div className="popover mode-options">
-          <div className="popover-title">桌面权限</div>
+          <div className="popover-title">屏幕操作</div>
           <button
             disabled={a.busy}
             onClick={() => {
@@ -73,7 +73,7 @@ function ModePicker({
             }}
           >
             <div className="flex-1">
-              <strong>仅指引</strong>
+              <strong>{config.desktop ? '屏幕指引' : '仅指引'}</strong>
               <small>分析画面并标出目标位置，由你操作。</small>
             </div>
             {guide && <Check className="accent" size={16} />}
@@ -151,7 +151,7 @@ function Topbar(props: WorkProps) {
     </header>
   )
 }
-function Stage({ assistant: a, settings }: Pick<WorkProps, 'assistant' | 'settings'>) {
+function Stage({ assistant: a, settings, config }: Pick<WorkProps, 'assistant' | 'settings' | 'config'>) {
   const listening = a.voice === 'listening'
   const waiting = a.voice === 'recognizing' || a.voice === 'starting'
   const title = waiting
@@ -180,7 +180,15 @@ function Stage({ assistant: a, settings }: Pick<WorkProps, 'assistant' | 'settin
           ) : (
             <>
               <span className="desktop-hint">
-                按住 <kbd>Space</kbd> 说话，或点击麦克风开始对话
+                {config.desktop && settings.directLaunch ? (
+                  <>
+                    按住 <kbd>Space</kbd> 说「打开浏览器」，直接启动应用
+                  </>
+                ) : (
+                  <>
+                    按住 <kbd>Space</kbd> 说话，或点击麦克风开始对话
+                  </>
+                )}
               </span>
               <span className="touch-hint">点击麦克风，开始语音对话</span>
             </>
@@ -456,7 +464,7 @@ export function Workbench(props: WorkProps) {
           compact={a.compact}
         />
       ) : (
-        <Stage assistant={a} settings={settings} />
+        <Stage assistant={a} settings={settings} config={props.config} />
       )}
       <Composer assistant={a} config={props.config} showMcp={props.showMcp} />
       {drag && (

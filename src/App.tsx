@@ -36,6 +36,7 @@ const defaultSettings: Settings = {
   instruction: '',
   voiceName: '',
   autoSend: true,
+  directLaunch: true,
 }
 const presets: Shortcut[] = [
   {
@@ -255,13 +256,14 @@ function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) 
       ...c,
       messages: c.messages
         .slice(-100)
-        .map(({ id, role, content, model, attachment, spoken, stopped, error }) => ({
+        .map(({ id, role, content, model, attachment, spoken, stopped, error, localCommand }) => ({
           id,
           role,
           content,
           model,
           attachment,
           spoken,
+          localCommand,
           stopped,
           error,
         })),

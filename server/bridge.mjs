@@ -19,7 +19,7 @@ export function bridgePath() {
   return path.join(root, 'Aeris', 'mcp-session.json')
 }
 export async function runBridge(file = bridgePath(), transport = new StdioServerTransport()) {
-  const server = new McpServer({ name: 'aeris', version: '1.0.0' })
+  const server = new McpServer({ name: 'aeris', version: '1.1.0' })
   const send = (op) => async (args, ctx) => {
     let cfg
     try {

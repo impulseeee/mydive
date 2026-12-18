@@ -124,7 +124,7 @@ function SpeechEditor({ config, sync, close, notify }: ControlProps & { close: (
         <p className="support">
           {v.device
             ? config.local
-              ? '在此电脑上使用 SenseVoiceSmall 离线转写。录音留在本机，转写的文字将发给所选模型。'
+              ? '使用 SenseVoiceSmall 在本机转写。打开应用的指令在本机处理，其他对话文字会发送给所选模型。'
               : '在预览服务器上使用 SenseVoiceSmall 转写录音，不发送给第三方语音服务。'
             : '依次使用已配置的 DeepSeek、OpenAI 语音接口或浏览器语音识别。外部语音服务可能产生费用。'}
         </p>
@@ -299,6 +299,18 @@ export function SettingsPage({
         <SettingLine title="说完自动发送" detail="关闭后先检查转写文字。连续对话始终自动发送。">
           <Toggle label="说完自动发送" on={settings.autoSend} change={(autoSend) => change({ autoSend })} />
         </SettingLine>
+        {config.desktop && (
+          <SettingLine
+            title="直接打开应用"
+            detail="说出或输入「打开浏览器」「打开计算器」等完整指令即可启动，无需确认、共享屏幕或配置对话模型。"
+          >
+            <Toggle
+              label="直接打开应用"
+              on={settings.directLaunch}
+              change={(directLaunch) => change({ directLaunch })}
+            />
+          </SettingLine>
+        )}
         <SettingLine title="自动朗读语音回复" detail="使用系统语音朗读由麦克风发起的对话。">
           <Toggle
             label="自动朗读语音回复"
@@ -449,7 +461,7 @@ export function SettingsPage({
         </SettingLine>
       </div>
       <p className="footnote">
-        Aeris 1.0.0 ·{' '}
+        Aeris 1.1.0 ·{' '}
         {config.desktop
           ? '桌面版'
           : config.local
@@ -652,9 +664,9 @@ export function Downloads({ config }: { config: Config }) {
             className="btn small"
             target="_blank"
             rel="noopener noreferrer"
-            href="https://github.com/impulseeee/mydive/releases/tag/v1.0.0"
+            href="https://github.com/impulseeee/mydive/releases/tag/v1.1.0"
           >
-            v1.0.0 <ExternalLink />
+            v1.1.0 <ExternalLink />
           </a>
         )}
       </PageTitle>

@@ -1,28 +1,28 @@
 {
-  "url": "https://github.com/impulseeee/mydive/releases/download/v1.0.0/",
+  "url": "https://github.com/impulseeee/mydive/releases/download/v1.1.0/",
   "files": [
     {
-      "name": "Aeris-1.0.0-Windows-x64.zip",
-      "size": 341812176
+      "name": "Aeris-1.1.0-Windows-x64.zip",
+      "size": 341817302
     },
     {
-      "name": "Aeris-1.0.0-Windows-arm64.zip",
-      "size": 339006724
+      "name": "Aeris-1.1.0-Windows-arm64.zip",
+      "size": 339011864
     },
     {
-      "name": "Aeris-1.0.0-macOS-arm64.zip",
-      "size": 305586214
+      "name": "Aeris-1.1.0-macOS-arm64.zip",
+      "size": 305591360
     },
     {
-      "name": "Aeris-1.0.0-macOS-x64.zip",
-      "size": 313068408
+      "name": "Aeris-1.1.0-macOS-x64.zip",
+      "size": 313073545
     },
     {
-      "name": "Aeris-1.0.0-Web.zip",
+      "name": "Aeris-1.1.0-Web.zip",
       "size": 0
     },
     {
-      "name": "Aeris-1.0.0-Source.zip",
+      "name": "Aeris-1.1.0-Source.zip",
       "size": 0
     },
     {

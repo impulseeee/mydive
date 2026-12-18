@@ -1,8 +1,8 @@
 # Aeris · 语音与屏幕助手
 
-[**打开网页版**](https://impulseeee.github.io/mydive/)　·　[下载中心](https://impulseeee.github.io/mydive/download/)　·　[GitHub Releases](https://github.com/impulseeee/mydive/releases/tag/v1.0.0)　·　[桌面版快速上手](QUICKSTART.txt)
+[**打开网页版**](https://impulseeee.github.io/mydive/)　·　[下载中心](https://impulseeee.github.io/mydive/download/)　·　[GitHub Releases](https://github.com/impulseeee/mydive/releases/tag/v1.1.0)　·　[桌面版快速上手](QUICKSTART.txt)
 
-用语音提问，分享一个窗口，请助手读出画面、标出位置，或者调用你连接的 MCP 工具。支持 DeepSeek、OpenAI 兼容服务、Anthropic 和本地模型。桌面版可以在你逐步确认后点击、滚动和输入文字。
+用语音提问，分享一个窗口，请助手读出画面、标出位置，或者调用你连接的 MCP 工具。支持 DeepSeek、OpenAI 兼容服务、Anthropic 和本地模型。桌面版支持直接用语音打开应用，也可以在你逐步确认后点击、滚动和输入文字。
 
 [![Aeris 助手主界面，支持共享屏幕、按住说话和连续对话](docs/aeris.png)](https://impulseeee.github.io/mydive/)
 
@@ -12,31 +12,45 @@
 
 | 版本 | 下载 | 启动方式 |
 | --- | --- | --- |
-| 网页版 | [在线打开](https://impulseeee.github.io/mydive/) · [静态网站 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-Web.zip) | 在线使用，或按[网页说明](docs/WEB-README.txt)部署 |
-| Windows 10/11，Intel 或 AMD | [Windows x64](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-Windows-x64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
-| Windows ARM，例如骁龙电脑 | [Windows ARM64](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-Windows-arm64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
-| macOS 13 及以上，Apple M 系列 | [macOS Apple 芯片](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-macOS-arm64.zip) | 解压，将 `Aeris.app` 拖到「应用程序」，从那里打开 |
-| macOS 13 及以上，Intel | [macOS Intel](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-macOS-x64.zip) | 同上 |
-| 开发与自托管 | [完整源码 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-1.0.0-Source.zip) | 见[从源码运行](#从源码运行) |
+| 网页版 | [在线打开](https://impulseeee.github.io/mydive/) · [静态网站 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Web.zip) | 在线使用，或按[网页说明](docs/WEB-README.txt)部署 |
+| Windows 10/11，Intel 或 AMD | [Windows x64](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Windows-x64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
+| Windows ARM，例如骁龙电脑 | [Windows ARM64](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Windows-arm64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
+| macOS 13 及以上，Apple M 系列 | [macOS Apple 芯片](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-macOS-arm64.zip) | 解压，将 `Aeris.app` 拖到「应用程序」，从那里打开 |
+| macOS 13 及以上，Intel | [macOS Intel](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-macOS-x64.zip) | 同上 |
+| 开发与自托管 | [完整源码 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Source.zip) | 见[从源码运行](#从源码运行) |
 
-[下载 SHA-256 校验文件](https://github.com/impulseeee/mydive/releases/download/v1.0.0/Aeris-SHA256.txt)
+[下载 SHA-256 校验文件](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-SHA256.txt)
 
 **网页版**　在[模型管理](https://impulseeee.github.io/mydive/#models)中填入自己的密钥。浏览器直接请求所选的 HTTPS 服务，服务端需要允许跨域访问（CORS）。网页不提供共享模型或额度。密钥与 MCP 连接配置只保留在当前页面内存中，刷新后需重新填写。默认不保存会话。
 
 **桌面版**　内置离线语音转写和中英文 OCR。要使用本机 Ollama、stdio、全局快捷键、悬浮窗或操作电脑，请下载桌面版。对话模型需要单独配置。
 
+### 用语音直接打开应用
+
+桌面版从 1.1.0 起支持这项功能。升级时请完全退出旧版，再替换 Mac 上的 `Aeris.app` 或在 Windows 上解压新版到独立文件夹。首次使用语音时按系统提示允许麦克风。
+
+1. 打开桌面版，在输入框外按住空格，说「打开浏览器」，然后松开。也可以点麦克风开始，再点一次结束。
+2. Aeris 会直接打开系统默认浏览器，并显示「本机指令」。试试「打开计算器」或「帮我打开文件管理器」。也可以直接输入这些指令并发送。
+3. 如果说完只出现文字，请到「设置 → 语音与朗读」检查「说完自动发送」和「直接打开应用」。两项默认开启。关闭「直接打开应用」即可停用本机快捷指令。
+
+默认的离线转写可在本机完成识别。启动应用无需 API Key、共享屏幕、辅助功能权限或逐次确认。即使正在共享屏幕，这类指令也不会附加截图或发送给对话模型。若手动选用云端转写，录音将交给所选服务识别。
+
+一次只说一个应用名称和打开动作，不要附加文件、链接或其他操作。支持默认浏览器、已安装在常用位置的 Chrome、Edge 和 Firefox、计算器、文件管理器以及文本编辑器。Mac 还支持 Safari、备忘录和日历。网页内容、模型回复、历史记录和工具结果不能触发启动。其他桌面动作和 MCP 工具仍需确认。网页版受浏览器限制，只能提供新标签页入口或桌面版下载指引。
+
 ### 文件校验与权限
 
 这些测试构建没有开发者证书签名或 Apple 公证。macOS 包含本地临时签名。Windows SmartScreen 或 macOS Gatekeeper 可能阻止打开。请先核对文件来源。若系统拦截，可在本机使用下文的源码启动方式，无需关闭系统安全防护。
 
+如果 Mac 提示「未打开 Aeris」，请先点「完成」。仅在已核对来源和校验值并信任该版本时，打开「系统设置 → 隐私与安全性」，找到刚被阻止的 Aeris，点击「仍要打开」并按系统提示确认。参见 [Apple 的说明](https://support.apple.com/zh-cn/102445)。
+
 在压缩包所在目录运行以下命令之一，和同一发布版本的 `Aeris-SHA256.txt` 比对。不同架构的摘要不同，摘要用于检查文件是否完整，不能替代开发者证书。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Aeris-1.0.0-Windows-x64.zip
+Get-FileHash -Algorithm SHA256 .\Aeris-1.1.0-Windows-x64.zip
 ```
 
 ```bash
-shasum -a 256 Aeris-1.0.0-macOS-arm64.zip
+shasum -a 256 Aeris-1.1.0-macOS-arm64.zip
 ```
 
 - 在 Windows 上，请在系统隐私设置中允许桌面应用访问麦克风。系统保护界面和更高权限的窗口可能无法接收操作。
@@ -75,10 +89,10 @@ shasum -a 256 Aeris-1.0.0-macOS-arm64.zip
 - **转写来源**　桌面包的「自动选择」优先使用 SenseVoiceSmall，在本机识别普通话、英语、粤语、日语、韩语。网页版可选择 DeepSeek 语音识别、OpenAI Whisper、兼容 `/audio/transcriptions` 的自有服务，或浏览器支持的语音识别。选用外部服务会发送录音。
 - **朗读**　按系统可用的本地声音播放。可以在设置中试听、选声音、调速度。若没有中文声音，请在操作系统中安装中文语音包。
 - **附件**　支持粘贴、拖入或选择 PNG、JPEG、WebP 和常见纯文本文件。图像会缩放，文本文件只在本轮随消息发送。
-- **共享**　网页由你选择共享源。桌面版会暂时隐藏自身，读取主显示器。共享期间，发送指令时附带一个快照。视觉模型接收图片，纯文本模型接收在设备上通过 Tesseract 识别的中英文文字。OCR 不能可靠理解图标和布局。
-- **仅指引**　默认方式。支持视觉和工具的模型可在截图上标记位置，桌面版还会尝试短暂显示可穿透的目标标记。试试「请指出哪里可以导出这个表格」。
+- **共享**　网页由你选择共享源。桌面版会暂时隐藏自身，读取主显示器。共享期间，发给模型的消息会附带一个快照。视觉模型接收图片，纯文本模型接收在设备上通过 Tesseract 识别的中英文文字。OCR 不能可靠理解图标和布局。
+- **屏幕指引**（网页版为「仅指引」）　默认方式。支持视觉和工具的模型可在截图上标记位置，桌面版还会尝试短暂显示可穿透的目标标记。试试「请指出哪里可以导出这个表格」。
 - **确认后操作**　桌面版选择具有视觉和工具能力的模型，打开「共享屏幕」，再从右上方选择「确认后操作」。在无敏感内容的测试窗口中试用「在输入框里输入会议纪要，先不要发送」。只支持主显示器上的单击、双击、滚动、单行文字和少量按键。每一步均展示提议，请核对完整参数和画面。允许操作后会重新截图并发送给模型，供它检查下一步。
-- **停止**　切换会话会关闭共享并恢复仅指引。桌面版在操作前会检查画面时效、显示器和像素变化，鼠标操作还会核对指针位置。检查无法覆盖所有焦点变化和动态界面。请不要让助手输入密码、发送付款或执行其他敏感操作。停止操作无法撤回已经完成的步骤。
+- **停止**　切换会话会关闭共享并恢复指引模式。桌面版在操作前会检查画面时效、显示器和像素变化，鼠标操作还会核对指针位置。检查无法覆盖所有焦点变化和动态界面。请不要让助手输入密码、发送付款或执行其他敏感操作。停止操作无法撤回已经完成的步骤。
 
 | 快捷键 | 功能 |
 | --- | --- |
@@ -124,7 +138,7 @@ Windows 使用 Ctrl，Mac 使用 ⌘。若全局快捷键已被其他软件占�
   "mcpServers": {
     "本地示例工具箱": {
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/Aeris-1.0.0/tests/stdio-fixture.mjs"],
+      "args": ["/absolute/path/to/Aeris-1.1.0/tests/stdio-fixture.mjs"],
       "env": {}
     }
   }
@@ -208,7 +222,7 @@ npm run test:desktop
 
 核心和网页测试使用本地协议测试服务，不发送真实凭据，不依赖外部模型额度。桌面测试默认只检查启动并截图。测试目录内的鼠标键盘集成用例仅供一次性 Linux 虚拟显示环境使用，请不要在工作桌面上启用。
 
-本次发布在 Linux 隔离显示环境验证了语音转写、截图和 OCR、语音与键盘交互、标注、鼠标输入、拒绝过期画面、紧急停止、MCP 工具与外部桥接。对 Windows 和 macOS 包进行了架构、资源和完整性检查。尚未在 Windows 或 Mac 真机上验收，也未使用个人 DeepSeek 密钥测试计费推理。
+本次发布在 Linux 隔离显示环境验证了中文录音转写与本机指令分流（模拟系统启动接口）、截图和 OCR、语音与键盘交互、标注、鼠标输入、拒绝过期画面、紧急停止、MCP 工具与外部桥接。对 Windows 和 macOS 包进行了架构、资源和完整性检查。尚未在 Windows 或 Mac 真机上验收，也未使用个人 DeepSeek 密钥测试计费推理。
 
 ### 文件结构
 
@@ -226,6 +240,7 @@ npm run test:desktop
 - **模型能对话但拒绝图片或工具**　核对服务商发布的模型功能，按需关闭「视觉输入」或「工具调用」。纯文本模型可以通过 OCR 阅读截图文字。
 - **stdio 启动失败**　使用程序绝对路径。确认工具所需运行环境已经安装，参数为 JSON 数组，程序将日志写入标准错误流。
 - **屏幕操作被取消**　画面变化、超时或窗口焦点切换都可能使操作失效。请把目标移到主屏幕，等画面稳定后重新发出指令。
+- **说「打开浏览器」后模型只给出操作说明**　检查是否在使用 1.1.0 或更新的桌面版，开启「直接打开应用」，然后单独说或输入「打开浏览器」，不要附带截图或网址。如果提示未找到默认浏览器，请先在系统中设置默认浏览器，或明确指定「打开 Safari」「打开 Edge」。
 - **语音无法识别或朗读**　检查系统权限和输入设备，确认设置中转写来源可用。若无本地朗读声音，请安装语音包或使用文字回复。
 - **网页请求本机服务失败**　静态网页版限制本机和局域网地址。请使用桌面版或在本机运行带后端的源码版。
 

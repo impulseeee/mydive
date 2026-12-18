@@ -299,6 +299,21 @@ export function createApp(options) {
     res.json({ ok: true })
   })
   if (desktop) {
+    // Only the authenticated Electron origin can reach this route. Chat
+    // completions and the external MCP adapter have no launch capability.
+    app.post('/api/launch', async (req, res) => {
+      const { text } = z
+        .object({ text: z.string().min(1).max(96) })
+        .strict()
+        .parse(req.body)
+      check(!jobs.has(req.owner), '当前会话仍在回复，请先停止或等待完成。', 409)
+      jobs.set(req.owner, req.controller)
+      try {
+        res.json(await desktop.launch(text, req.controller.signal))
+      } finally {
+        if (jobs.get(req.owner) === req.controller) jobs.delete(req.owner)
+      }
+    })
     app.post('/api/screen', async (req, res) => {
       const frame = await desktop.capture()
       res.json({ id: frame.id, image: frame.image })

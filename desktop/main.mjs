@@ -18,6 +18,7 @@ import { createApp } from '../server/app.mjs'
 import { makeRecognizer } from '../server/speech.mjs'
 import { runBridge } from '../server/bridge.mjs'
 import { createScreen } from './screen.mjs'
+import { createLauncher } from './launch.mjs'
 import { bridgeHost } from './bridge-host.mjs'
 import { check } from '../server/errors.mjs'
 
@@ -134,6 +135,7 @@ if (process.argv.includes('--mcp')) {
       bridge.stop()
       const desktop = {
         ...desktopScreen,
+        launch: createLauncher({ app, shell }),
         token: serviceToken,
         vault: safeStorage.isEncryptionAvailable() ? safeStorage : undefined,
         capabilities: () => ({

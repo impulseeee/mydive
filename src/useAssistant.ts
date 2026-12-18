@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText, id, stream } from './api'
+import { parseLaunch } from '../server/commands.mjs'
 import {
   formatCapabilityError,
   getDisplay,
@@ -234,7 +235,10 @@ export function useAssistant({
     let text = input.trim()
     if (!text && upload) text = upload.image ? '请帮我分析这张图片。' : '请总结这个文件的内容。'
     if (!text) return
-    if (!connect()) {
+    // Only newly submitted, standalone instructions can launch an app.
+    // Retries, screenshot text and attachments never enter the local route.
+    const launch = !retry && !upload && !(spoken && draft.trim()) && parseLaunch(text)
+    if (!launch && !connect()) {
       if (spoken) setDraft(text)
       changeHands(false)
       return
@@ -255,7 +259,13 @@ export function useAssistant({
       attachment: upload?.name,
       spoken,
     }
-    let bot: Message = { role: 'assistant', model: active.name, content: '', id: id() }
+    let bot: Message = {
+      role: 'assistant',
+      model: launch ? (native ? '本机指令' : '网页版') : active.name,
+      localCommand: !!launch,
+      content: '',
+      id: id(),
+    }
     const before = retry ? old.messages.slice(0, -2) : old.messages
     const title = old.title || text.replace(/\s+/g, ' ').slice(0, 38)
     const conversation = () => ({
@@ -317,6 +327,26 @@ export function useAssistant({
     }
     publish()
     try {
+      if (launch) {
+        if (!native) {
+          patch({
+            content:
+              (launch.key === 'browser' ? '你正在浏览器中使用 Aeris。' : '') +
+              '网页版无法启动电脑上的应用。要用语音直接打开' +
+              launch.label +
+              '，请使用 [Aeris 桌面版](https://impulseeee.github.io/mydive/download/)。',
+            newTab: launch.key === 'browser',
+          })
+        } else if (!settings.directLaunch) {
+          patch({ content: '已关闭直接打开应用。你可以在「设置 → 语音与朗读」中开启。' })
+        } else {
+          setStatus('正在打开' + launch.label + '…')
+          const opened = await api<{ label: string }>('launch', { text }, signal)
+          signal.throwIfAborted()
+          patch({ content: '已打开' + opened.label + '。' })
+        }
+        return
+      }
       let image = upload?.image,
         frameId: string | undefined,
         ocr: string | undefined
@@ -346,7 +376,14 @@ export function useAssistant({
       const messages = before
         .flatMap((reply, index) => {
           const prompt = before[index - 1]
-          if (reply.role !== 'assistant' || !reply.content || reply.error || reply.stopped) return []
+          if (
+            reply.role !== 'assistant' ||
+            !reply.content ||
+            reply.error ||
+            reply.stopped ||
+            reply.localCommand
+          )
+            return []
           return prompt?.role === 'user' && prompt.content ? [prompt, reply] : []
         })
         .slice(-30)
@@ -400,6 +437,7 @@ export function useAssistant({
     }
   }
   function retry() {
+    if (sessionRef.current.messages.at(-1)?.localCommand) return
     const last = sessionRef.current.messages.at(-2)
     if (last?.attachment && !last.image) {
       setDraft(last.content)
@@ -410,7 +448,7 @@ export function useAssistant({
   }
   async function startVoice(hold = false) {
     if (voiceControl.current || control.current || dialogOpen()) return
-    if (continuous.current && !connect()) {
+    if (continuous.current && !native && !connect()) {
       changeHands(false)
       return
     }

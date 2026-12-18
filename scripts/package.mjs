@@ -28,6 +28,7 @@ const platformFolder = platform === 'darwin' ? 'darwin-x64+arm64' : platform + '
 const exclude = (file) => {
   const rel = file.replaceAll('\\', '/').replace(/^\/+/, '')
   if (!rel) return false
+  if (/^dist\/publish(?:\/|$)/.test(rel)) return true
   if (!/^(?:dist|desktop|server|node_modules)(?:\/|$)|^package\.json$|^THIRD_PARTY_NOTICES\.txt$/.test(rel))
     return true
   if (/^desktop\/app\.(?:ico|icns)$/.test(rel)) return true
