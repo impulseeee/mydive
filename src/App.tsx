@@ -37,6 +37,7 @@ const defaultSettings: Settings = {
   voiceName: '',
   autoSend: true,
   directLaunch: true,
+  operationMode: 'instant',
 }
 const presets: Shortcut[] = [
   {
@@ -199,7 +200,9 @@ export function App() {
 }
 function fromHash(): Page {
   const name = location.hash.slice(1)
-  return ['history', 'models', 'mcp', 'settings', 'download'].includes(name) ? (name as Page) : 'assistant'
+  return ['history', 'models', 'mcp', 'settings', 'download'].includes(name)
+    ? (name as Page)
+    : 'assistant'
 }
 function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) {
   const pages = config.platform === 'pages'
@@ -274,6 +277,7 @@ function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) 
   const a = useAssistant({
     ...controls,
     settings,
+    change,
     visible: page === 'assistant',
     showWorkspace: () => navigate('assistant'),
     edit: (m) => setEditor({ model: m }),
@@ -293,7 +297,7 @@ function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) 
     try {
       const cfg = await api<Config>('models/active', { id: m.id })
       sync(cfg)
-      if (!m.vision || !m.tools) a.setMode('guide')
+      if (a.mode === 'act' && (!m.vision || !m.tools)) a.setMode('guide')
       notify('已切换到 ' + m.name, 'ok')
     } catch (e) {
       notify(errorText(e), 'error')
@@ -354,7 +358,9 @@ function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) 
         (a.compact ? 'floating' : '')
       }
     >
-      {mobileOpen && <button className="scrim" aria-label="关闭侧栏" onClick={() => toggleMobile(false)} />}
+      {mobileOpen && (
+        <button className="scrim" aria-label="关闭侧栏" onClick={() => toggleMobile(false)} />
+      )}
       {!a.compact && (
         <aside className="rail">
           <header className="brand-row">
@@ -495,11 +501,20 @@ function Shell({ config, sync }: { config: Config; sync: (c: Config) => void }) 
             ) : page === 'models' ? (
               <Models {...controls} edit={(m) => setEditor({ model: m })} select={select} />
             ) : page === 'mcp' ? (
-              <McpPage {...controls} openSettings={() => navigate('settings')} />
+              <McpPage
+                {...controls}
+                instant={a.mode === 'instant'}
+                openSettings={() => navigate('settings')}
+              />
             ) : page === 'download' ? (
               <Downloads config={config} />
             ) : (
-              <SettingsPage {...controls} {...activeCfg} resetAll={resetAll} eraseHistory={clearHistory} />
+              <SettingsPage
+                {...controls}
+                {...activeCfg}
+                resetAll={resetAll}
+                eraseHistory={clearHistory}
+              />
             )}
           </div>
         )}

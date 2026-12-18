@@ -16,6 +16,7 @@ import {
   PictureInPicture2,
   Plus,
   ShieldCheck,
+  Zap,
   Square,
   SquarePen,
   Volume2,
@@ -49,24 +50,42 @@ function ModePicker({
 }: Pick<WorkProps, 'assistant' | 'config' | 'download'>) {
   const [open, toggle] = useState(false)
   const ref = useOutside<HTMLDivElement>(open, () => toggle(false))
-  const guide = a.mode === 'guide' || !a.active.vision || !a.active.tools
+  const instant = config.desktop && a.mode === 'instant'
+  const guide = !instant && (a.mode === 'guide' || !a.active.vision || !a.active.tools)
   return (
     <div className="mode-picker" ref={ref}>
       <button
-        className={'mode-btn ' + (guide ? '' : 'act')}
+        className={'mode-btn ' + (instant ? 'instant' : guide ? '' : 'act')}
         aria-expanded={open}
         onClick={() => toggle(!open)}
-        title="屏幕操作模式"
+        title={instant ? '快速执行 · 直接运行操作指令，按 Esc 停止' : '屏幕操作模式'}
       >
-        <ShieldCheck size={17} />
-        <span>{guide ? (config.desktop ? '屏幕指引' : '仅指引') : '确认后操作'}</span>
+        {instant ? <Zap size={16} /> : <ShieldCheck size={17} />}
+        <span>
+          {instant ? '快速执行' : guide ? (config.desktop ? '屏幕指引' : '仅指引') : '确认后操作'}
+        </span>
         <ChevronDown size={14} />
       </button>
       {open && (
         <div className="popover mode-options">
-          <div className="popover-title">屏幕操作</div>
+          <div className="popover-title">操作模式</div>
+          {config.desktop && (
+            <button
+              disabled={a.busy || a.voice !== 'off' || a.hands}
+              onClick={() => {
+                a.setMode('instant')
+                toggle(false)
+              }}
+            >
+              <div className="flex-1">
+                <strong>快速执行</strong>
+                <small>直接执行本机指令和已启用的工具。共享屏幕后可由视觉模型操作。按 Esc 停止。</small>
+              </div>
+              {instant && <Check className="accent" size={16} />}
+            </button>
+          )}
           <button
-            disabled={a.busy}
+            disabled={a.busy || a.voice !== 'off' || a.hands}
             onClick={() => {
               a.setMode('guide')
               toggle(false)
@@ -79,7 +98,7 @@ function ModePicker({
             {guide && <Check className="accent" size={16} />}
           </button>
           <button
-            disabled={a.busy}
+            disabled={a.busy || a.voice !== 'off' || a.hands}
             onClick={() => {
               toggle(false)
               if (!config.desktop) download()
@@ -97,7 +116,7 @@ function ModePicker({
                     : '共享主屏幕后，每一步操作均需你确认。'}
               </small>
             </div>
-            {!guide && <Check className="accent" size={16} />}
+            {!instant && !guide && <Check className="accent" size={16} />}
           </button>
         </div>
       )}
@@ -180,7 +199,11 @@ function Stage({ assistant: a, settings, config }: Pick<WorkProps, 'assistant' |
           ) : (
             <>
               <span className="desktop-hint">
-                {config.desktop && settings.directLaunch ? (
+                {a.mode === 'instant' ? (
+                  <>
+                    按住 <kbd>Space</kbd> 说「向下滚动」或「按回车」，松开即执行
+                  </>
+                ) : config.desktop && settings.directLaunch ? (
                   <>
                     按住 <kbd>Space</kbd> 说「打开浏览器」，直接启动应用
                   </>
@@ -212,7 +235,13 @@ function Stage({ assistant: a, settings, config }: Pick<WorkProps, 'assistant' |
           title={listening ? '结束录音' : '开始说话'}
           onClick={a.mic}
         >
-          {waiting ? <Spinner size={30} /> : listening ? <Square size={24} fill="currentColor" /> : <Mic />}
+          {waiting ? (
+            <Spinner size={30} />
+          ) : listening ? (
+            <Square size={24} fill="currentColor" />
+          ) : (
+            <Mic />
+          )}
         </button>
         <button
           className={'deck-control ' + (a.hands ? 'selected' : '')}
@@ -228,7 +257,11 @@ function Stage({ assistant: a, settings, config }: Pick<WorkProps, 'assistant' |
     </div>
   )
 }
-function Composer({ assistant: a, config, showMcp }: Pick<WorkProps, 'assistant' | 'config' | 'showMcp'>) {
+function Composer({
+  assistant: a,
+  config,
+  showMcp,
+}: Pick<WorkProps, 'assistant' | 'config' | 'showMcp'>) {
   const file = useRef<HTMLInputElement>(null)
   const [toolsOpen, toggleTools] = useState(false)
   const toolsRef = useOutside<HTMLDivElement>(toolsOpen, () => toggleTools(false))
@@ -282,7 +315,11 @@ function Composer({ assistant: a, config, showMcp }: Pick<WorkProps, 'assistant'
           {chat && voice && (
             <span className="source-tag shared">
               <i />
-              {listening ? a.partial || '正在聆听…' : a.voice === 'recognizing' ? '正在识别…' : '正在准备…'}
+              {listening
+                ? a.partial || '正在聆听…'
+                : a.voice === 'recognizing'
+                  ? '正在识别…'
+                  : '正在准备…'}
             </span>
           )}
           {chat && a.hands && (
@@ -321,7 +358,11 @@ function Composer({ assistant: a, config, showMcp }: Pick<WorkProps, 'assistant'
           onChange={(e) => a.setDraft(e.target.value)}
           aria-label="输入消息"
           placeholder={
-            a.attachment ? '你想了解附件的哪些内容？' : a.share ? '输入关于屏幕的指令…' : '输入消息或指令…'
+            a.attachment
+              ? '你想了解附件的哪些内容？'
+              : a.share
+                ? '输入关于屏幕的指令…'
+                : '输入消息或指令…'
           }
           onKeyDown={(e) => {
             if (
@@ -363,7 +404,10 @@ function Composer({ assistant: a, config, showMcp }: Pick<WorkProps, 'assistant'
                     <p>
                       {!a.active.tools
                         ? '当前模型未开启工具调用。'
-                        : count + ' 个已启用的服务，执行前需确认。'}
+                        : count +
+                          (a.mode === 'instant'
+                            ? ' 个已启用的服务，收到操作指令后直接执行。'
+                            : ' 个已启用的服务，执行前需确认。')}
                     </p>
                   </div>
                   <Toggle
@@ -384,6 +428,11 @@ function Composer({ assistant: a, config, showMcp }: Pick<WorkProps, 'assistant'
               </div>
             )}
           </div>
+          {chat && !a.busy && !a.speaking && !voice && !a.hands && (
+            <IconButton label="连续对话" onClick={a.toggleHands}>
+              <Headphones />
+            </IconButton>
+          )}
           {chat && !a.busy && !a.speaking && (
             <IconButton
               className={voice ? 'accent' : ''}

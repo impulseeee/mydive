@@ -296,13 +296,29 @@ export function SettingsPage({
             <ChevronRight />
           </button>
         </SettingLine>
+        {config.desktop && (
+          <SettingLine
+            title="快速执行"
+            detail="直接执行你发出的操作指令，包括点击、输入、搜索和已启用的 MCP 工具。键盘指令发给切换到 Aeris 前的窗口。连续对话中，本机操作完成后立即继续听。"
+          >
+            <Toggle
+              label="快速执行"
+              on={settings.operationMode === 'instant'}
+              change={(enabled) => change({ operationMode: enabled ? 'instant' : 'guide' })}
+            />
+          </SettingLine>
+        )}
         <SettingLine title="说完自动发送" detail="关闭后先检查转写文字。连续对话始终自动发送。">
-          <Toggle label="说完自动发送" on={settings.autoSend} change={(autoSend) => change({ autoSend })} />
+          <Toggle
+            label="说完自动发送"
+            on={settings.autoSend}
+            change={(autoSend) => change({ autoSend })}
+          />
         </SettingLine>
         {config.desktop && (
           <SettingLine
             title="直接打开应用"
-            detail="说出或输入「打开浏览器」「打开计算器」等完整指令即可启动，无需确认、共享屏幕或配置对话模型。"
+            detail="直接启动应用。快速执行时也会用默认浏览器打开网站、搜索关键词，中文搜索默认使用百度。"
           >
             <Toggle
               label="直接打开应用"
@@ -442,7 +458,10 @@ export function SettingsPage({
         数据与隐私
       </h2>
       <div className="switch-group">
-        <SettingLine title="保存会话记录" detail="只在此设备保存文字对话。截图、音频和工具参数不单独存档。">
+        <SettingLine
+          title="保存会话记录"
+          detail="只在此设备保存文字对话。截图、音频和工具参数不单独存档。"
+        >
           <Toggle
             label="保存会话记录"
             on={settings.remember}
@@ -461,7 +480,7 @@ export function SettingsPage({
         </SettingLine>
       </div>
       <p className="footnote">
-        Aeris 1.1.0 ·{' '}
+        Aeris 1.2.0 ·{' '}
         {config.desktop
           ? '桌面版'
           : config.local
@@ -524,7 +543,8 @@ export function HistoryPage({
   const [editing, setEditing] = useState<Conversation>()
   const q = query.trim().toLowerCase()
   const visible = items.filter(
-    (c) => c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)),
+    (c) =>
+      c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)),
   )
   function exportItem(c: Conversation) {
     const text =
@@ -656,10 +676,10 @@ export function Downloads({ config }: { config: Config }) {
         title={pages ? '下载 Aeris' : '下载桌面版'}
         description={
           upgrade
-            ? '选择电脑版本，用 1.0.0 原包生成 1.1.0 安装包。没有原包也可以在下一步下载。'
+            ? '选择电脑版本，用 1.0.0 或 1.1.0 原包生成 1.2.0 安装包。没有原包也可以在下一步下载。'
             : pages
               ? '获取 Windows、macOS 桌面版、可独立部署的网页版及完整源码。'
-              : '在 Windows 和 macOS 上用全局快捷键唤起助手，并逐步确认鼠标和键盘操作。'
+              : '在 Windows 和 macOS 上用全局快捷键唤起助手，直接执行语音和文字指令。'
         }
       >
         {pages && (
@@ -669,11 +689,11 @@ export function Downloads({ config }: { config: Config }) {
             rel="noopener noreferrer"
             href={
               upgrade
-                ? 'https://github.com/impulseeee/mydive/tree/v1.1.0'
-                : 'https://github.com/impulseeee/mydive/releases/tag/v1.1.0'
+                ? 'https://github.com/impulseeee/mydive/tree/v1.2.0'
+                : 'https://github.com/impulseeee/mydive/releases/tag/v1.2.0'
             }
           >
-            v1.1.0 <ExternalLink />
+            v1.2.0 <ExternalLink />
           </a>
         )}
       </PageTitle>
@@ -720,7 +740,9 @@ export function Downloads({ config }: { config: Config }) {
                   <h3>{label}</h3>
                   <p>
                     <span className="download-name">{d.name}</span>
-                    <span className="download-format">{d.name.endsWith('.zip') ? 'ZIP' : 'TXT'}</span> ·{' '}
+                    <span className="download-format">
+                      {d.name.endsWith('.zip') ? 'ZIP' : 'TXT'}
+                    </span> ·{' '}
                     {!d.size
                       ? upgrade
                         ? 'GitHub Pages'
@@ -757,7 +779,8 @@ export function Downloads({ config }: { config: Config }) {
         <CircleAlert />
         <p>
           桌面构建未经开发者证书签名或 Apple
-          公证，首次运行时系统可能提示安全警告。请核对包来源和校验值。也可以根据源码中的 README 在本机构建。
+          公证，首次运行时系统可能提示安全警告。请核对包来源和校验值。也可以根据源码中的 README
+          在本机构建。
         </p>
       </div>
       <div className="caption">

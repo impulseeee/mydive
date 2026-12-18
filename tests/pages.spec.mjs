@@ -75,8 +75,8 @@ test('静态网页可打开子路径下载页，桌面升级和直接下载的�
   const platforms = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64']
   expect(files).toEqual([
     ...platforms.map((name) => base + '?platform=' + name),
-    base + 'Aeris-1.1.0-Web-Pages.zip',
-    base + 'Aeris-1.1.0-Source-Pages.zip',
+    base + 'Aeris-1.2.0-Web-Pages.zip',
+    base + 'Aeris-1.2.0-Source-Pages.zip',
     base + 'Aeris-SHA256.txt',
   ])
   await expect(page.locator('a.download-item:not([download])')).toHaveCount(4)

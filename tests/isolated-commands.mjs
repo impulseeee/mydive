@@ -46,6 +46,7 @@ export async function run(electron, win, work) {
       assert.equal(await win.locator('.user-turn .bubble').innerText(), '打开浏览器。')
       assert(requests.includes('/api/transcribe'))
       console.log('Audio command:', await win.locator('.user-turn .bubble').innerText())
+      console.log('Local launch elapsed:', await win.locator('.local-time').first().innerText())
     }
     assert.equal(await win.locator('.approval,dialog[open]').count(), 0)
     assert.equal(await button('重新生成').count(), 0)

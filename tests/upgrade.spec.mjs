@@ -7,6 +7,7 @@ import { serve } from './fixtures.mjs'
 
 const key = 'macOS-arm64'
 const original = Buffer.from('PK TEST OLD PAYLOAD')
+const previous = Buffer.from('PK TEST PRE PAYLOAD')
 const patch = Buffer.from('NEW')
 const result = Buffer.from('PK TEST NEW PAYLOAD')
 const file = (name, bytes) => ({
@@ -17,7 +18,7 @@ const file = (name, bytes) => ({
 const record = {
   original: file(`Aeris-1.0.0-${key}.zip`, original),
   patch: file(key + '.bin', patch),
-  result: file(`Aeris-1.1.0-${key}.zip`, result),
+  result: file(`Aeris-1.2.0-${key}.zip`, result),
   blocks: [
     [0, 0, 8],
     [1, 0, 3],
@@ -29,13 +30,25 @@ test.beforeAll(async () => {
   const app = express()
   app.get('/mydive/upgrade/blocks.json', (_req, res) =>
     res.json({
-      [key]: record,
+      [key]: {
+        ...record,
+        alternate: {
+          ...record,
+          original: file(`Aeris-1.1.0-${key}.zip`, previous),
+          patch: file(key + '-from-1.1.0.bin', patch),
+        },
+      },
       ...Object.fromEntries(
         ['Windows-x64', 'Windows-arm64', 'macOS-x64'].map((k) => [k, { original: { size: 1 } }]),
       ),
     }),
   )
-  app.get('/mydive/upgrade/' + key + '.bin', (_req, res) => res.type('application/octet-stream').send(patch))
+  app.get('/mydive/upgrade/' + key + '.bin', (_req, res) =>
+    res.type('application/octet-stream').send(patch),
+  )
+  app.get('/mydive/upgrade/' + key + '-from-1.1.0.bin', (_req, res) =>
+    res.type('application/octet-stream').send(patch),
+  )
   app.use('/mydive/upgrade', express.static(path.resolve('scripts/upgrade')))
   app.use('/mydive', express.static(path.resolve('public')))
   runtime = await serve(app)
@@ -73,6 +86,15 @@ test('升级页在本地重组文件，自动匹配架构，无需上传原包',
   ).toBe(true)
   await page.locator('#platform').selectOption('Windows-x64')
   await expect(page.locator('#save')).toBeHidden()
+})
+test('升级页按文件哈希匹配同大小的 1.1.0 原包和对应增量数据', async ({ page }) => {
+  await page.goto(url)
+  const patchRequest = page.waitForRequest('**/*-from-1.1.0.bin')
+  await choose(page, previous)
+  await patchRequest
+  await expect(page.locator('#save')).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()])
+  expect(readFileSync(await download.path())).toEqual(result)
 })
 test('升级页拒绝原包错误、补丁篡改与无效分块', async ({ page }) => {
   await page.goto(url)

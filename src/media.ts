@@ -71,10 +71,7 @@ export async function readFile(file: File): Promise<Attachment> {
 }
 let ocrWorker: Promise<import('tesseract.js').Worker> | undefined
 let expiry: number
-export async function readScreen(image: string, signal: AbortSignal) {
-  clearTimeout(expiry)
-  const { createWorker, OEM, PSM } = await import('tesseract.js')
-  signal.throwIfAborted()
+function ocr({ createWorker, OEM }: typeof import('tesseract.js')) {
   const base = new URL(import.meta.env.BASE_URL + 'ocr', document.baseURI).href
   if (!ocrWorker)
     ocrWorker = createWorker(['chi_sim', 'eng'], OEM.LSTM_ONLY, {
@@ -86,8 +83,29 @@ export async function readScreen(image: string, signal: AbortSignal) {
       logger: () => {},
       cacheMethod: 'none',
     })
+  return ocrWorker
+}
+// Load language data without capturing a screen. The first actual click
+// still uses a fresh frame, never the frame from a previous command.
+export async function warmTextLocator() {
+  if (ocrWorker) return
+  const module = await import('tesseract.js')
+  if (ocrWorker) return
+  const pending = ocr(module)
+  expiry = window.setTimeout(abortOcr, 90_000)
+  try {
+    await pending
+  } catch {
+    if (ocrWorker === pending) abortOcr()
+  }
+}
+async function recognizeScreen(image: string, signal: AbortSignal, locate = false) {
+  const module = await import('tesseract.js')
+  signal.throwIfAborted()
+  clearTimeout(expiry)
+  const pending = ocr(module)
+  const { PSM } = module
   const limit = AbortSignal.any([signal, AbortSignal.timeout(60_000)])
-  const pending = ocrWorker
   let cancel: () => void
   const interrupted = new Promise<never>((_, reject) => {
     cancel = () => reject(limit.reason)
@@ -98,14 +116,17 @@ export async function readScreen(image: string, signal: AbortSignal) {
     // stages with cancellation so Stop frees the composer immediately.
     const worker = await Promise.race([pending, interrupted])
     limit.throwIfAborted()
-    await Promise.race([worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO }), interrupted])
+    await Promise.race([
+      worker.setParameters({ tessedit_pageseg_mode: locate ? PSM.SPARSE_TEXT : PSM.AUTO }),
+      interrupted,
+    ])
     limit.throwIfAborted()
-    const result = await Promise.race([worker.recognize(image), interrupted])
-    const text = result.data.text.trim().replace(/(?<=\p{Script=Han}) +(?=\p{Script=Han})/gu, '')
-    if (!text) throw new Error('没有识别到清晰文字。请上传更清晰的截图，或切换到支持图片的视觉模型。')
-    return text.slice(0, 24_000)
+    const result = await Promise.race([
+      worker.recognize(image, {}, { text: true, blocks: locate }),
+      interrupted,
+    ])
+    return result.data
   } catch (error) {
-    if (error instanceof Error && error.message.includes('没有识别')) throw error
     if (ocrWorker === pending) abortOcr()
     signal.throwIfAborted()
     if (limit.aborted) throw new Error('文字识别超时。请裁剪截图后再试。')
@@ -115,7 +136,36 @@ export async function readScreen(image: string, signal: AbortSignal) {
     if (ocrWorker === pending) expiry = window.setTimeout(abortOcr, 90_000)
   }
 }
+export async function readScreen(image: string, signal: AbortSignal) {
+  const result = await recognizeScreen(image, signal)
+  const text = result.text.trim().replace(/(?<=\p{Script=Han}) +(?=\p{Script=Han})/gu, '')
+  if (!text) throw new Error('没有识别到清晰文字。请上传更清晰的截图，或切换到支持图片的视觉模型。')
+  return text.slice(0, 24_000)
+}
+
+// Click only a unique, complete visible label. In particular, a match on
+// "允许" must never select "不允许". Nothing here contacts a model service.
+export async function locateText(image: string, label: string, signal: AbortSignal) {
+  const frame = new Image()
+  frame.src = image
+  const [data] = await Promise.all([recognizeScreen(image, signal, true), frame.decode()])
+  signal.throwIfAborted()
+  const normalize = (text: string) => text.normalize('NFKC').replace(/\s+/gu, '').toLowerCase()
+  const wanted = normalize(label)
+  const lines = (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines))
+  const matches = lines.filter((l) => normalize(l.text) === wanted)
+  if (matches.length > 1)
+    throw new Error('屏幕上有多个「' + label + '」，未点击。请指定坐标或更具体的目标。')
+  const hit = matches[0]
+  if (!hit || hit.confidence < 60 || !frame.naturalWidth || !frame.naturalHeight)
+    throw new Error(
+      '没有找到清晰且唯一的「' + label + '」。可以说「点击坐标 320，240」，或共享屏幕并描述位置。',
+    )
+  const { x0, x1, y0, y1 } = hit.bbox
+  return { x: (500 * (x0 + x1)) / frame.naturalWidth, y: (500 * (y0 + y1)) / frame.naturalHeight }
+}
 export function abortOcr() {
+  clearTimeout(expiry)
   const old = ocrWorker
   ocrWorker = undefined
   old?.then((w) => w.terminate()).catch(() => {})
@@ -152,6 +202,7 @@ type ListenOptions = {
   voice: Voice
   signal: AbortSignal
   handsFree: boolean
+  fast?: boolean
   start: (rec: Recording) => void
   volume: (v: number) => void
   partial: (s: string) => void
@@ -159,6 +210,8 @@ type ListenOptions = {
 }
 export async function listen(opts: ListenOptions): Promise<string> {
   const { voice, signal, handsFree, volume, start, processing } = opts
+  // ~480 ms in fast mode vs ~1.12 s during regular conversation.
+  const silenceLimit = opts.fast ? 7360 : 17500
   if (!voice.ready) throw new Error('当前语音服务尚未配置，请在设置里选择语音识别方式。')
   if (voice.resolved === 'browser') return recognizeBrowser(opts)
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode)
@@ -222,7 +275,8 @@ export async function listen(opts: ListenOptions): Promise<string> {
             if (sounding > 1800) hasSound = true
           } else silence += count
           energy = count = 0
-          if (handsFree && ((hasSound && silence > 17_500) || (!hasSound && total > 16_000 * 15))) stop()
+          if (handsFree && ((hasSound && silence > silenceLimit) || (!hasSound && total > 16_000 * 15)))
+            stop()
         }
       }
       media.getAudioTracks()[0].onended = abort

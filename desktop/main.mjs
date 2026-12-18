@@ -15,7 +15,7 @@ import {
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { createApp } from '../server/app.mjs'
-import { makeRecognizer } from '../server/speech.mjs'
+import { makeRecognizer, speechConfig } from '../server/speech.mjs'
 import { runBridge } from '../server/bridge.mjs'
 import { createScreen } from './screen.mjs'
 import { createLauncher } from './launch.mjs'
@@ -136,6 +136,7 @@ if (process.argv.includes('--mcp')) {
       const desktop = {
         ...desktopScreen,
         launch: createLauncher({ app, shell }),
+        openWeb: (url) => shell.openExternal(url),
         token: serviceToken,
         vault: safeStorage.isEncryptionAvailable() ? safeStorage : undefined,
         capabilities: () => ({
@@ -171,11 +172,12 @@ if (process.argv.includes('--mcp')) {
       const folder = app.isPackaged
         ? path.join(process.resourcesPath, 'voice')
         : path.join(root, '.voice', process.platform + '-' + process.arch, 'voice')
+      const recognize = makeRecognizer(folder)
       backend = createApp({
         folder: path.join(userData, 'private'),
         local: true,
         desktop,
-        recognize: makeRecognizer(folder),
+        recognize,
       })
       await new Promise((resolve, reject) => {
         server = backend.app.listen(0, '127.0.0.1', resolve).once('error', reject)
@@ -213,7 +215,8 @@ if (process.argv.includes('--mcp')) {
           details.mediaTypes?.includes('audio') &&
           !details.mediaTypes.includes('video')
         ) {
-          if (mac) return reply(await systemPreferences.askForMediaAccess('microphone').catch(() => false))
+          if (mac)
+            return reply(await systemPreferences.askForMediaAccess('microphone').catch(() => false))
           return reply(true)
         }
         reply(['fullscreen', 'clipboard-sanitized-write'].includes(permission))
@@ -268,7 +271,13 @@ if (process.argv.includes('--mcp')) {
         desktopScreen.clear()
         app.quit()
       })
-      main.once('ready-to-show', () => main.show())
+      main.once('ready-to-show', () => {
+        main.show()
+        // Load weights in parallel with the first interaction. This does
+        // not open the microphone. Failed loads retry on the next utterance.
+        if (recognize && speechConfig(backend.store.read('desktop'), recognize).kind === 'device')
+          void recognize.warm().catch(() => {})
+      })
       hotkey = globalShortcut.register('CommandOrControl+Shift+Space', () => {
         if (!main.isFocused()) {
           toggleCompact(true)

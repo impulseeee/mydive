@@ -59,7 +59,7 @@ const destinations = await packager({
   extendInfo: {
     NSMicrophoneUsageDescription: 'Aeris 在你开始语音输入后使用麦克风，将语音转成指令。',
     NSScreenCaptureUsageDescription: 'Aeris 根据你的指令获取当前屏幕，以便解读内容和标出位置。',
-    NSAppleEventsUsageDescription: 'Aeris 在授权后执行你确认的桌面动作。',
+    NSAppleEventsUsageDescription: 'Aeris 会根据你下达的操作指令控制桌面应用。',
   },
 })
 for (const destination of destinations) {

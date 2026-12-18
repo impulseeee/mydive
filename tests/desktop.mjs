@@ -19,7 +19,11 @@ const env = {
   ...(isolated ? { HOME: work, XDG_CACHE_HOME: work + '/cache', XDG_CONFIG_HOME: work + '/config' } : {}),
 }
 console.log('Desktop test output:', work)
-for (const suite of isolated ? ['commands', 'actions', 'bridge'] : ['smoke']) {
+for (const suite of isolated && process.env.AERIS_ONLY_INSTANT === '1'
+  ? ['instant']
+  : isolated
+    ? ['commands', 'instant', 'actions', 'bridge']
+    : ['smoke']) {
   const app = await electron.launch({
     cwd: root,
     env,
@@ -30,6 +34,9 @@ for (const suite of isolated ? ['commands', 'actions', 'bridge'] : ['smoke']) {
       '--use-fake-ui-for-media-stream',
       ...(suite === 'commands' && env.AERIS_TEST_OPEN_VOICE
         ? ['--use-file-for-fake-audio-capture=' + env.AERIS_TEST_OPEN_VOICE + '%noloop']
+        : []),
+      ...(suite === 'instant' && env.AERIS_TEST_FAST_VOICE
+        ? ['--use-file-for-fake-audio-capture=' + env.AERIS_TEST_FAST_VOICE + '%noloop']
         : []),
       '--user-data-dir=' + path.join(work, suite),
       ...(packaged ? [] : [root]),

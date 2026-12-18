@@ -1,7 +1,7 @@
 {
   "name": "aeris-assistant",
   "productName": "Aeris",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Aeris 语音与屏幕助手",
   "type": "module",

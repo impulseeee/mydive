@@ -188,3 +188,25 @@ test('本机启动接口要求桌面凭证，拒绝额外字段和任意程序�
   }
   assert.deepEqual(opened, ['/Applications/Safari.app'])
 })
+test('常用办公软件按平台解析为固定路径，拒绝附加参数', async () => {
+  const files = [
+    'C:\\Program Files\\Tencent\\Weixin\\Weixin.exe',
+    'C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE',
+    'C:\\Users\\A\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
+  ]
+  const win = harness('win32', files)
+  win.options.shell.openExternal = async (url) => win.opened.push(url)
+  for (const cmd of ['立即打开微信', '请直接打开 Word。', '打开 VS Code', '打开系统设置'])
+    await invoke(win.options, cmd)
+  assert.deepEqual(win.opened, [...files, 'ms-settings:'])
+  const macfiles = [
+    '/Applications/WeChat.app',
+    '/Applications/Microsoft Excel.app',
+    '/System/Applications/System Settings.app',
+  ]
+  const mac = harness('darwin', macfiles)
+  for (const cmd of ['请打开微信', '打开 Excel', '打开系统设置']) await invoke(mac.options, cmd)
+  assert.deepEqual(mac.opened, macfiles)
+  assert.equal(parseLaunch('打开VS Code --extensions-dir /tmp'), undefined)
+  assert.equal(parseLaunch('打开系统设置打开其他程序'), undefined)
+})

@@ -13,7 +13,9 @@ import {
   idSchema,
 } from './store.mjs'
 import { check, problem, UserError } from './errors.mjs'
-import { usingMcp } from './mcp.mjs'
+import { calculate, usingMcp } from './mcp.mjs'
+import { toolDirectory } from './discovery.mjs'
+import { parseDirect } from './direct.mjs'
 import { runAgent, approvals } from './agent.mjs'
 import { complete, getModelList } from './models.mjs'
 import { transcribe, speechConfig } from './speech.mjs'
@@ -35,6 +37,7 @@ export function createApp(options) {
   const app = express()
   const store = createStore(folder, desktop?.vault, trial)
   const gate = approvals()
+  const directory = desktop ? toolDirectory() : undefined
   const downloads = () =>
     downloadsDir && fs.existsSync(downloadsDir)
       ? fs
@@ -49,6 +52,7 @@ export function createApp(options) {
   const jobs = new Map()
   const close = () => {
     gate.cancelAll()
+    directory?.clear()
     for (const job of jobs.values()) job.abort()
   }
   app.disable('x-powered-by')
@@ -125,7 +129,13 @@ export function createApp(options) {
       profiles: state.profiles.map(viewProfile),
       active: state.active,
       servers: state.servers.map(viewServer),
-      voice: { ...voice, hasKey: !!key, resolved: current.kind, ready: current.ready, device: !!recognize },
+      voice: {
+        ...voice,
+        hasKey: !!key,
+        resolved: current.kind,
+        ready: current.ready,
+        device: !!recognize,
+      },
       desktop: Boolean(desktop),
       local,
       downloads: downloads(),
@@ -141,6 +151,7 @@ export function createApp(options) {
       desktop.clear()
       await desktop.toggleBridge(false)
     }
+    directory?.clear()
     store.clear(req.owner)
     res.json(publicState(req))
   })
@@ -218,6 +229,7 @@ export function createApp(options) {
       }
       if (task === 'probe') {
         const tools = await usingMcp(next, req.clientOptions, (s) => s.tools)
+        directory?.remember(next, tools)
         return res.json({ tools })
       }
       const fresh = req.state()
@@ -237,6 +249,7 @@ export function createApp(options) {
       return res.json(publicState(req))
     }
     if (task === 'remove') {
+      directory?.clear()
       check(server.id !== 'builtin', '内置工具箱只能停用。')
       state.servers = state.servers.filter((s) => s.id !== server.id)
       req.save(state)
@@ -244,6 +257,7 @@ export function createApp(options) {
     }
     if (task === 'tools') {
       const tools = await usingMcp(server, req.clientOptions, (s) => s.tools)
+      directory?.remember(server, tools)
       return res.json({ tools })
     }
     check(task === 'call', '没有这个操作。', 404)
@@ -277,6 +291,7 @@ export function createApp(options) {
         local,
         desktop,
         signal: controller.signal,
+        directory,
         gate,
         emit,
       })
@@ -314,8 +329,68 @@ export function createApp(options) {
         if (jobs.get(req.owner) === req.controller) jobs.delete(req.owner)
       }
     })
+    app.post('/api/quick', async (req, res) => {
+      const { text, point } = z
+        .object({
+          text: z.string().min(1).max(2048),
+          point: z
+            .object({ frameId: idSchema, x: z.number().min(0).max(1000), y: z.number().min(0).max(1000) })
+            .strict()
+            .optional(),
+        })
+        .strict()
+        .parse(req.body)
+      // Never accept a caller-supplied URL, key combination or action object.
+      const action = parseDirect(text)
+      check(action && (action.kind === 'target') === !!point, '无法识别这条本机指令。')
+      check(!jobs.has(req.owner), '当前会话仍在回复，请先停止或等待完成。', 409)
+      jobs.set(req.owner, req.controller)
+      try {
+        const signal = req.controller.signal
+        signal.throwIfAborted()
+        let content = '已执行' + action.label + '。'
+        if (action.kind === 'web') {
+          try {
+            await desktop.openWeb(action.url)
+          } catch {
+            throw new UserError('无法打开网页，请检查默认浏览器。')
+          }
+          content = '已打开' + action.label + '。'
+        } else if (action.kind === 'math') {
+          content = String(calculate(action.expression))
+        } else if (action.kind === 'target') {
+          const frame = desktop.frame(point.frameId)
+          check(frame, '屏幕已变化，请重新发出指令。')
+          await desktop.perform(
+            frame,
+            {
+              action: action.double ? 'double_click' : 'click',
+              x: point.x,
+              y: point.y,
+              reason: action.label,
+            },
+            signal,
+            { fast: true, refresh: false },
+          )
+          content = '已' + action.label + '。'
+        } else {
+          await desktop.direct(action, signal)
+          if (action.kind === 'type') content = '已输入文字。'
+          else if (action.kind === 'scroll' || action.kind === 'click')
+            content = '已' + action.label + '。'
+          else if (!action.modifiers.length) content = '已按下' + action.label + '。'
+        }
+        signal.throwIfAborted()
+        res.json({ content })
+      } finally {
+        if (jobs.get(req.owner) === req.controller) jobs.delete(req.owner)
+      }
+    })
     app.post('/api/screen', async (req, res) => {
-      const frame = await desktop.capture()
+      const frame = await desktop.capture({
+        fast: req.body?.fast === true,
+        signal: req.controller.signal,
+      })
       res.json({ id: frame.id, image: frame.image })
     })
     app.post('/api/screen/clear', (_req, res) => {

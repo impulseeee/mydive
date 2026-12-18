@@ -77,6 +77,7 @@ export type Settings = {
   animations: boolean
   autoSend: boolean
   directLaunch: boolean
+  operationMode: ScreenMode
 }
 export type Approval = {
   type: 'approval'
@@ -106,16 +107,19 @@ export type Message = {
   attachment?: string
   spoken?: boolean
   localCommand?: boolean
+  elapsedMs?: number
+  decisionMs?: number
   newTab?: boolean
 }
 export type Conversation = { id: string; title: string; messages: Message[]; updated: number }
 export type Attachment = { image?: string; text?: string; name: string; frameId?: string }
 export type NoticeFn = (text: string, type?: 'error' | 'ok' | 'info') => void
 export type ControlProps = { config: Config; sync: (cfg: Config) => void; notify: NoticeFn }
-export type ScreenMode = 'guide' | 'act'
+export type ScreenMode = 'guide' | 'act' | 'instant'
 export type StreamEvent =
   | { type: 'text' | 'status' | 'notice' | 'error'; text: string; code?: string }
   | Approval
+  | (Omit<Approval, 'type' | 'state'> & { type: 'execution' })
   | { type: 'point'; point: Marker }
   | { type: 'frame'; image: string }
   | { type: 'result'; id: string; content: string; state: Approval['state'] }

@@ -64,22 +64,33 @@ async function assemble(file) {
     )
     status(8, '正在检查原包…')
     const catalogue = await (await localAsset('blocks.json')).json()
-    const key = choices.find((id) => catalogue[id].original.size === file.size)
-    check(key, '请选择从 GitHub 下载的 Aeris 1.0.0 桌面版原始 ZIP 文件。请勿选择已解压的文件或新版安装包。')
-    const { original, patch, result, blocks } = catalogue[key]
+    const candidates = choices
+      .flatMap((key) => [
+        { key, version: '1.0.0', record: catalogue[key] },
+        { key, version: '1.1.0', record: catalogue[key]?.alternate },
+      ])
+      .filter(({ record }) => record?.original?.size === file.size)
     check(
-      original.name === 'Aeris-1.0.0-' + key + '.zip' &&
-        patch.name === key + '.bin' &&
-        result.name === 'Aeris-1.1.0-' + key + '.zip' &&
+      candidates.length,
+      '请选择 Aeris 1.0.0 或 1.1.0 桌面版原始 ZIP 文件。请勿选择已解压的文件或新版安装包。',
+    )
+    status(20, '正在校验原包的 SHA-256…')
+    const originalHash = await digest(file)
+    const match = candidates.find(({ record }) => record.original.sha256 === originalHash)
+    check(match, '原包的 SHA-256 校验未通过。请重新下载 GitHub 上的 1.0.0 原包。')
+    const {
+      key,
+      version,
+      record: { original, patch, result, blocks },
+    } = match
+    check(
+      original.name === 'Aeris-' + version + '-' + key + '.zip' &&
+        patch.name === key + (version === '1.1.0' ? '-from-1.1.0' : '') + '.bin' &&
+        result.name === 'Aeris-1.2.0-' + key + '.zip' &&
         patch.size < 32 * 1024 * 1024 &&
         result.size < 400 * 1024 * 1024 &&
         blocks.length < 2000,
       '更新清单异常，请稍后重试。',
-    )
-    status(20, '正在校验原包的 SHA-256…')
-    check(
-      (await digest(file)) === original.sha256,
-      '原包的 SHA-256 校验未通过。请重新下载 GitHub 上的 1.0.0 原包。',
     )
     platform.value = key
     setChoice()
@@ -118,7 +129,7 @@ async function assemble(file) {
     get('install').textContent =
       (key.startsWith('macOS')
         ? '完全退出旧版，解压后将 Aeris.app 拖入「应用程序」并替换。'
-        : '完全退出旧版，将新 ZIP 完整解压到新目录，再打开 Aeris.exe。') + '打开设置，确认版本为 1.1.0。'
+        : '完全退出旧版，将新 ZIP 完整解压到新目录，再打开 Aeris.exe。') + '打开设置，确认版本为 1.2.0。'
     message.className = 'ok'
     message.textContent = '已通过校验 · ' + result.name
     get('done').hidden = false

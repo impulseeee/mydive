@@ -1,4 +1,4 @@
-Aeris 1.1.0  |  静态网页版
+Aeris 1.2.0  |  静态网页版
 
 在线使用
   https://impulseeee.github.io/mydive/

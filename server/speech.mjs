@@ -14,7 +14,7 @@ export function makeRecognizer(folder) {
     return null
   let asr
   const require = createRequire(path.resolve(folder, 'recognizer.cjs'))
-  return async (wav) => {
+  const warm = async () => {
     if (!asr) {
       const { OfflineRecognizer } = require('sherpa-onnx-node')
       asr = OfflineRecognizer.createAsync({
@@ -35,7 +35,10 @@ export function makeRecognizer(folder) {
         throw e
       })
     }
-    const recognizer = await asr
+    return asr
+  }
+  const recognize = async (wav) => {
+    const recognizer = await warm()
     const stream = recognizer.createStream()
     // Silence around utterances protects phonemes near the window boundaries.
     const length = (wav.length - 44) / 2
@@ -46,6 +49,7 @@ export function makeRecognizer(folder) {
     const { text } = await recognizer.decodeAsync(stream)
     return text.replace(/<\|.*?\|>/g, '').trim()
   }
+  return Object.assign(recognize, { warm })
 }
 export async function transcribe({ state, recognize, local, signal, wav }) {
   check(

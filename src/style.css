@@ -450,6 +450,14 @@ kbd {
 .mode-btn svg:first-child {
   color: #a5b6b7;
 }
+.mode-btn.instant {
+  color: #86edda;
+  background: #12302d;
+  border-color: #21504a;
+}
+.mode-btn.instant svg:first-child {
+  color: inherit;
+}
 .mode-btn.act {
   color: #ffce88;
   background: #392d1c;

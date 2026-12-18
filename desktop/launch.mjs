@@ -15,11 +15,24 @@ const macApps = new Map([
   ['editor', 'TextEdit'],
   ['notes', 'Notes'],
   ['calendar', 'Calendar'],
+  ['wechat', 'WeChat'],
+  ['qq', 'QQ'],
+  ['vscode', 'Visual Studio Code'],
+  ['word', 'Microsoft Word'],
+  ['excel', 'Microsoft Excel'],
+  ['powerpoint', 'Microsoft PowerPoint'],
+  ['settings', 'System Settings'],
 ])
 const winApps = new Map([
   ['chrome', 'Google\\Chrome\\Application\\chrome.exe'],
   ['edge', 'Microsoft\\Edge\\Application\\msedge.exe'],
   ['firefox', 'Mozilla Firefox\\firefox.exe'],
+  ['wechat', ['Tencent\\Weixin\\Weixin.exe', 'Tencent\\WeChat\\WeChat.exe']],
+  ['qq', ['Tencent\\QQNT\\QQ.exe', 'Tencent\\QQ\\Bin\\QQ.exe']],
+  ['vscode', ['Microsoft VS Code\\Code.exe', 'Programs\\Microsoft VS Code\\Code.exe']],
+  ['word', 'Microsoft Office\\root\\Office16\\WINWORD.EXE'],
+  ['excel', 'Microsoft Office\\root\\Office16\\EXCEL.EXE'],
+  ['powerpoint', 'Microsoft Office\\root\\Office16\\POWERPNT.EXE'],
 ])
 function exists(file, folder) {
   try {
@@ -47,7 +60,7 @@ function winPaths(key, env) {
     ...new Set(
       [env.ProgramW6432, env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(drivePath),
     ),
-  ].map((root) => path.win32.join(root, appPath))
+  ].flatMap((root) => [appPath].flat().map((file) => path.win32.join(root, file)))
 }
 function macPaths(key, home) {
   const name = macApps.get(key)
@@ -111,6 +124,14 @@ export function createLauncher({
     signal.throwIfAborted()
     running = true
     try {
+      if (platform === 'win32' && command.key === 'settings') {
+        try {
+          await shell.openExternal('ms-settings:')
+          return { label: command.label }
+        } catch {
+          throw new UserError('系统未能打开设置。')
+        }
+      }
       const { file, label } = await resolve(command, { app, platform, env, available })
       signal.throwIfAborted()
       const failure = '系统未能打开' + label + '。请检查应用是否可用。'

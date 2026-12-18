@@ -425,3 +425,10 @@
     max-height: 135px;
   }
 }
+
+.turn-header .local-time {
+  color: #84caba;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

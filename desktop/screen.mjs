@@ -1,10 +1,12 @@
-import { BrowserWindow, desktopCapturer, systemPreferences, screen as displays } from 'electron'
+import { app, BrowserWindow, desktopCapturer, systemPreferences, screen as displays } from 'electron'
 import { createRequire } from 'node:module'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { check, UserError } from '../server/errors.mjs'
 import { uid } from '../server/store.mjs'
 import { target, assertFresh, signatureSize } from './geometry.mjs'
 import { actionSchema, pointSchema } from '../server/agent.mjs'
+
+import { directInput, typeLine } from './input.mjs'
 
 const require = createRequire(import.meta.url)
 const mac = process.platform === 'darwin'
@@ -34,7 +36,7 @@ export function createScreen(getWindow) {
   function frame(id) {
     return last?.id === id ? { ...last } : undefined
   }
-  async function hidden(run) {
+  async function hidden(run, { fast = false, signal, keepTarget = false } = {}) {
     check(!locked, '另一个屏幕请求正在进行中，请稍后重试。')
     locked = true
     clearOverlay()
@@ -42,15 +44,21 @@ export function createScreen(getWindow) {
     const show = main?.isVisible()
     const focused = main?.isFocused()
     try {
+      signal?.throwIfAborted()
       if (show) {
-        main.hide()
-        await sleep(mac ? 380 : 260)
+        // Hide the app itself on macOS to return keyboard focus to the previous app.
+        if (mac && focused) app.hide()
+        else main.hide()
+        await sleep(fast ? (mac ? 105 : 65) : mac ? 380 : 260, undefined, { signal })
       }
+      signal?.throwIfAborted()
+      check(!main?.isFocused(), '无法切换到目标窗口，未执行操作。')
       return await run()
     } finally {
       locked = false
       if (show && !main.isDestroyed()) {
-        if (focused) main.show()
+        if (mac && focused) app.show()
+        if (focused && !keepTarget) main.show()
         else main.showInactive()
       }
     }
@@ -87,9 +95,10 @@ export function createScreen(getWindow) {
       at: Date.now(),
     }
   }
-  async function capture() {
+  async function capture(options = {}) {
     const start = sequence
-    const result = await hidden(read)
+    const result = await hidden(read, options)
+    options.signal?.throwIfAborted()
     check(sequence === start, '屏幕共享已关闭。')
     return remember(result)
   }
@@ -150,62 +159,86 @@ export function createScreen(getWindow) {
       }
     })
   }
-  async function perform(snapshot, raw, signal) {
-    const action = actionSchema.parse(raw)
-    signal.throwIfAborted()
+  function keyboardAndMouse() {
     if (mac)
       check(
         systemPreferences.isTrustedAccessibilityClient(true),
         '请先在系统的“隐私与安全性 → 辅助功能”中允许 Aeris，再重新发起操作。',
       )
-    let robot
     try {
-      robot = require('@jitsi/robotjs')
+      return require('@jitsi/robotjs')
     } catch {
       throw new UserError('无法加载鼠标键盘模块。请检查系统架构和桌面版安装。')
     }
+  }
+  async function direct(action, signal) {
+    signal.throwIfAborted()
+    const robot = keyboardAndMouse()
+    forget()
+    const start = sequence
+    function current() {
+      signal.throwIfAborted()
+      check(sequence === start && !getWindow()?.isFocused(), '目标窗口已变化，操作已停止。')
+    }
+    return hidden(
+      () =>
+        directInput(action, {
+          robot,
+          current,
+          signal,
+          platform: process.platform,
+          size: displays.getPrimaryDisplay().size,
+        }),
+      { fast: true, signal, keepTarget: true },
+    )
+  }
+  async function perform(snapshot, raw, signal, { fast = false, refresh = true } = {}) {
+    const action = actionSchema.parse(raw)
+    signal.throwIfAborted()
+    const robot = keyboardAndMouse()
     const start = sequence
     const isCurrent = () => {
       signal.throwIfAborted()
       check(sequence === start && snapshot.id === last?.id, '此画面已失效，请重新获取。')
     }
     isCurrent()
-    const next = await hidden(async () => {
-      const current = await read()
-      assertFresh(snapshot, current, action)
-      isCurrent()
-      // All mouse targets are limited to the primary display. Windows expects
-      // physical pixels, while CGEvent on macOS uses logical display points.
-      if (action.action === 'type') {
-        for (let i = 0; i < action.text.length; i += 8) {
-          isCurrent()
-          const part = action.text.slice(i, i + 8)
-          if (mac || win32) {
-            for (let j = 0; j < part.length; j++) robot.unicodeTap(part.charCodeAt(j))
-          } else robot.typeString(part)
-          await sleep(8)
-        }
-      } else if (action.action === 'press') {
-        robot.keyTap(action.key)
-      } else {
-        if (win32) robot.updateScreenMetrics()
-        const size = mac ? displays.getPrimaryDisplay().size : robot.getScreenSize()
-        const { x, y } = target(action, size.width, size.height)
-        robot.moveMouse(x, y)
-        await sleep(95)
+    const next = await hidden(
+      async () => {
+        const current = await read()
+        assertFresh(snapshot, current, action)
         isCurrent()
-        const p = robot.getMousePos()
-        check(Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 4, '指针已经移动，未进行点击。')
-        if (action.action === 'scroll')
-          robot.scrollMouse(0, (action.direction === 'up' ? 1 : -1) * (win32 ? 360 : mac ? 420 : 4))
-        else robot.mouseClick('left', action.action === 'double_click')
-      }
-      await sleep(480)
-      isCurrent()
-      return read()
-    })
+        // All mouse targets are limited to the primary display. Windows expects
+        // physical pixels, while CGEvent on macOS uses logical display points.
+        if (action.action === 'type') {
+          await typeLine(robot, action.text, process.platform, isCurrent, signal)
+        } else if (action.action === 'press') {
+          robot.keyTap(action.key)
+        } else {
+          if (win32) robot.updateScreenMetrics()
+          const size = mac ? displays.getPrimaryDisplay().size : robot.getScreenSize()
+          const { x, y } = target(action, size.width, size.height)
+          robot.moveMouse(x, y)
+          await sleep(fast ? 25 : 95, undefined, { signal })
+          isCurrent()
+          const p = robot.getMousePos()
+          check(Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 4, '指针已经移动，未进行点击。')
+          if (action.action === 'scroll')
+            robot.scrollMouse(0, (action.direction === 'up' ? 1 : -1) * (win32 ? 360 : mac ? 420 : 4))
+          else robot.mouseClick('left', action.action === 'double_click')
+        }
+        if (!refresh) return
+        await sleep(fast ? 150 : 480, undefined, { signal })
+        isCurrent()
+        return read()
+      },
+      { fast, signal, keepTarget: fast },
+    )
     isCurrent()
+    if (!next) {
+      forget()
+      return
+    }
     return remember(next)
   }
-  return { capture, clear: forget, highlight, frame, perform }
+  return { capture, clear: forget, highlight, frame, perform, direct }
 }

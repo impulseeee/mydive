@@ -103,9 +103,11 @@ def entry(path, digest):
     return {"name": path.name, "size": path.stat().st_size, "sha256": digest}
 
 
-def build_one(platform, args, expected):
-    base = args.original / f"Aeris-1.0.0-{platform}.zip"
-    new = args.updated / f"Aeris-1.1.0-{platform}.zip"
+def build_one(platform, args, expected, previous=False):
+    version = "1.1.0" if previous else "1.0.0"
+    directory = args.previous if previous else args.original
+    base = directory / f"Aeris-{version}-{platform}.zip"
+    new = args.updated / f"Aeris-1.2.0-{platform}.zip"
     with (
         base.open("rb") as first,
         new.open("rb") as second,
@@ -119,9 +121,9 @@ def build_one(platform, args, expected):
         patch, blocks = generate(
             memoryview(source), memoryview(target), original, updated, expected[new.name]
         )
-    path = args.output / (platform + ".bin")
+    path = args.output / (platform + ("-from-1.1.0" if previous else "") + ".bin")
     path.write_bytes(patch)
-    print(platform, len(patch), "bytes verified")
+    print(platform, version, len(patch), "bytes verified")
     return {
         "original": entry(base, expected[base.name]),
         "patch": entry(path, sha(patch)),
@@ -133,14 +135,18 @@ def build_one(platform, args, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("original", type=Path, help="Directory with the original 1.0.0 ZIPs")
-    parser.add_argument("updated", type=Path, help="Directory with the complete 1.1.0 ZIPs")
+    parser.add_argument("updated", type=Path, help="Directory with the complete 1.2.0 ZIPs")
     parser.add_argument("output", type=Path, help="Destination for the upgrade page")
     parser.add_argument("--archives", type=Path, help="Directory with web and source ZIPs")
+    parser.add_argument("--previous", type=Path, help="Also support verified 1.1.0 desktop ZIPs")
     args = parser.parse_args()
     require(args.output.resolve() != HERE, "Use a separate output directory")
     args.output.mkdir(exist_ok=True, parents=True)
     expected = json.loads((HERE / "desktop-hashes.json").read_text(encoding="utf-8"))
     records = {key: build_one(key, args, expected) for key in PLATFORMS}
+    if args.previous:
+        for key, record in records.items():
+            record["alternate"] = build_one(key, args, expected, previous=True)
     data = json.dumps(records, separators=(",", ":")) + "\n"
     (args.output / "blocks.json").write_bytes(data.encode("utf-8"))
     for name in ["index.html", "upgrade.js", "upgrade.css"]:
@@ -148,7 +154,7 @@ def main():
     sums = {r["result"]["name"]: r["result"]["sha256"] for r in records.values()}
     if args.archives:
         for kind in ["Web", "Source"]:
-            name = f"Aeris-1.1.0-{kind}-Pages.zip"
+            name = f"Aeris-1.2.0-{kind}-Pages.zip"
             src = args.archives / name
             with zipfile.ZipFile(src) as z:
                 require(z.testzip() is None, f"Invalid archive: {name}")

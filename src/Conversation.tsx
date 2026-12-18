@@ -314,6 +314,22 @@ export function Thread({
                   <Orb small animate={active && animate} state={active ? 'thinking' : 'idle'} />
                   <strong>Aeris</strong>
                   <span>{m.model}</span>
+                  {m.elapsedMs !== undefined && (
+                    <span className="local-time" title="从提交文字指令到系统返回结果的用时，不含语音转写">
+                      {m.elapsedMs < 1000 ? m.elapsedMs + ' ms' : (m.elapsedMs / 1000).toFixed(1) + ' 秒'}
+                    </span>
+                  )}
+                  {m.decisionMs !== undefined && (
+                    <span
+                      className="local-time decision-time"
+                      title="从提交文字指令到模型下发首个工具动作的用时，含网络等待，不含语音转写"
+                    >
+                      决策{' '}
+                      {m.decisionMs < 1000
+                        ? m.decisionMs + ' ms'
+                        : (m.decisionMs / 1000).toFixed(1) + ' 秒'}
+                    </span>
+                  )}
                 </div>
                 {m.notices?.map((notice, n) => (
                   <p className="turn-notice" key={n}>

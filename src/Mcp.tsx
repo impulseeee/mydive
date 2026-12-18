@@ -168,7 +168,11 @@ function ServerEditor({
           </>
         ) : (
           <>
-            <button className="btn plain push" onClick={() => submit('probe')} disabled={!!busy || invalid}>
+            <button
+              className="btn plain push"
+              onClick={() => submit('probe')}
+              disabled={!!busy || invalid}
+            >
               {busy === 'probe' ? <Spinner /> : <FlaskConical />}测试连接
             </button>
             <button className="btn" onClick={close} disabled={!!busy}>
@@ -356,7 +360,17 @@ function ServerEditor({
     </Dialog>
   )
 }
-export function ToolRunner({ server, tool, close }: { server: Server; tool: Tool; close: () => void }) {
+export function ToolRunner({
+  server,
+  tool,
+  close,
+  instant,
+}: {
+  server: Server
+  tool: Tool
+  close: () => void
+  instant?: boolean
+}) {
   const props = Object.entries(tool.inputSchema.properties || {})
   const simple =
     props.length <= 5 &&
@@ -377,15 +391,17 @@ export function ToolRunner({ server, tool, close }: { server: Server; tool: Tool
       const missing = tool.inputSchema.required?.find((k) => args[k] === undefined || args[k] === '')
       if (missing) throw new Error('请填写 ' + missing)
       setResult(undefined)
-      setReview(args)
+      if (instant) void run(args)
+      else setReview(args)
     } catch (e) {
       setResult({ content: e instanceof SyntaxError ? '请检查 JSON 格式。' : errorText(e), error: true })
     }
   }
-  async function run() {
+  async function run(args = review) {
+    if (busy || !args) return
     setBusy(true)
     try {
-      setResult(await api('mcp/call', { id: server.id, name: tool.name, args: review, confirmed: true }))
+      setResult(await api('mcp/call', { id: server.id, name: tool.name, args, confirmed: true }))
     } catch (e) {
       setResult({ content: errorText(e), error: true })
     } finally {
@@ -405,18 +421,18 @@ export function ToolRunner({ server, tool, close }: { server: Server; tool: Tool
             <button className="btn" disabled={busy} onClick={() => setReview(undefined)}>
               返回修改
             </button>
-            <button className="btn primary" disabled={busy} onClick={run}>
+            <button className="btn primary" disabled={busy} onClick={() => run()}>
               {busy ? <Spinner /> : <Play />}确认运行
             </button>
           </>
         ) : (
           <>
-            <button className="btn" onClick={close}>
+            <button className="btn" onClick={close} disabled={busy}>
               关闭
             </button>
-            <button className="btn primary" onClick={reviewArgs}>
-              <Check />
-              检查参数
+            <button className="btn primary" disabled={busy} onClick={reviewArgs}>
+              {busy ? <Spinner /> : instant ? <Play /> : <Check />}
+              {instant ? '立即运行' : '检查参数'}
             </button>
           </>
         )
@@ -511,7 +527,7 @@ export function ToolRunner({ server, tool, close }: { server: Server; tool: Tool
     </Dialog>
   )
 }
-export function McpPage(props: ControlProps & { openSettings: () => void }) {
+export function McpPage(props: ControlProps & { openSettings: () => void; instant?: boolean }) {
   const { config, sync, notify } = props
   const [editing, setEditing] = useState<Editing>()
   const [removing, setRemoving] = useState<Server>()
@@ -547,7 +563,14 @@ export function McpPage(props: ControlProps & { openSettings: () => void }) {
   }
   return (
     <div className="sub-page">
-      <PageTitle title="MCP 工具" description="连接工具服务，让助手在你确认后调用外部能力。">
+      <PageTitle
+        title="MCP 工具"
+        description={
+          props.instant
+            ? '快速执行已开启。请只启用你信任的服务，明确的工具指令会直接执行。'
+            : '连接工具服务，让助手在你确认后调用外部能力。'
+        }
+      >
         <button className="btn primary" onClick={() => setEditing({ name: '', transport: 'http' })}>
           <Plus />
           添加服务
@@ -673,7 +696,7 @@ export function McpPage(props: ControlProps & { openSettings: () => void }) {
           accept={() => update(removing.id, 'remove')}
         />
       )}
-      {runner && <ToolRunner {...runner} close={() => setRunner(undefined)} />}
+      {runner && <ToolRunner {...runner} instant={props.instant} close={() => setRunner(undefined)} />}
     </div>
   )
 }

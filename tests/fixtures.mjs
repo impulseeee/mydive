@@ -78,7 +78,8 @@ export async function fixture(port = 0) {
         index: 0,
         delta: { type: 'input_json_delta', partial_json: '{"expression":"1+2"}' },
       })
-    } else send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '原生回复' } })
+    } else
+      send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '原生回复' } })
     send({ type: 'message_stop' })
     res.end()
   })
@@ -87,7 +88,8 @@ export async function fixture(port = 0) {
     received.push({ headers: req.headers, body })
     if (req.get('authorization') === 'Bearer invalid-token')
       return res.status(401).json({ error: { message: 'invalid-token' } })
-    if (!body.stream) return res.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] })
+    if (!body.stream)
+      return res.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] })
     res.set('Content-Type', 'text/event-stream')
     const send = sse(res)
     const delta = (d, finish_reason = null) => send({ choices: [{ delta: d, finish_reason }] })
@@ -110,13 +112,14 @@ export async function fixture(port = 0) {
         counter.aborted++
       })
       return
-    } else if (q === 'tool' || q === '尝试调用' || q === '等待授权')
+    } else if (q === 'tool' || q === '调用计算器' || q === '尝试调用' || q === '等待授权')
       tool('calculator', { expression: '(128+22)*3' })
     else if (q === 'remote') tool('calculator_1', { expression: '3*27' })
     else if (q === 'invalid') tool('desktop_action', { action: 'click', x: 200, y: 0, reason: '未知' })
     else if (q === 'mark') tool('point_to', { x: 350, y: 245, label: '右侧菜单' })
     else if (q.startsWith('action ')) tool('desktop_action', JSON.parse(q.slice(7)))
-    else if (q.startsWith('这是上一步确认')) delta({ content: '已收到更新后的屏幕' }, 'stop')
+    else if (q.startsWith('这是上一步确认') || q.startsWith('这是上一步操作'))
+      delta({ content: '已收到更新后的屏幕' }, 'stop')
     else {
       delta({ content: '收到' })
       delta({ content: '。' + q.slice(0, 100) }, 'stop')

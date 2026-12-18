@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText, id, stream } from './api'
 import { parseLaunch } from '../server/commands.mjs'
+import { parseDirect, isOperation } from '../server/direct.mjs'
 import {
   formatCapabilityError,
   getDisplay,
   listen,
   readFile,
   readScreen,
+  locateText,
+  warmTextLocator,
   say,
   type Recording,
 } from './media'
@@ -27,6 +30,7 @@ import type {
 type Props = {
   config: Config
   settings: Settings
+  change: (patch: Partial<Settings>) => void
   notify: NoticeFn
   edit: (p: Model) => void
   save: (c: Conversation) => void
@@ -40,6 +44,7 @@ const blank = (): Conversation => ({ id: id(), messages: [], title: '', updated:
 export function useAssistant({
   config,
   settings,
+  change,
   notify,
   edit,
   save,
@@ -55,7 +60,13 @@ export function useAssistant({
   const [tools, setTools] = useState(true)
   const [attachment, setAttachment] = useState<Attachment>()
   const [share, setShare] = useState(false)
-  const [mode, setMode] = useState<ScreenMode>('guide')
+  const mode: ScreenMode = config.desktop ? settings.operationMode : 'guide'
+  useEffect(() => {
+    if (mode !== 'instant' || !visible) return
+    const idle = setTimeout(() => void warmTextLocator().catch(() => {}), 1600)
+    return () => clearTimeout(idle)
+  }, [mode, visible])
+  const setMode = (operationMode: ScreenMode) => change({ operationMode })
   const [voice, setVoice] = useState<Phase>('off')
   const [energy, setEnergy] = useState(0)
   const [partial, setPartial] = useState('')
@@ -145,7 +156,6 @@ export function useAssistant({
     setAttachment(undefined)
     setStatus('')
     setTools(true)
-    setMode('guide')
   }
   function syncHistory(items: Conversation[]) {
     const current = items.find((c) => c.id === sessionRef.current.id)
@@ -219,9 +229,12 @@ export function useAssistant({
   function nextVoice() {
     clearTimeout(rearm.current)
     if (continuous.current)
-      rearm.current = window.setTimeout(() => {
-        if (continuous.current && latest.current.visible && !dialogOpen()) loopFn.current()
-      }, 350)
+      rearm.current = window.setTimeout(
+        () => {
+          if (continuous.current && latest.current.visible && !dialogOpen()) loopFn.current()
+        },
+        mode === 'instant' ? 100 : 350,
+      )
   }
   async function send(input: string, spoken = false, retry = false) {
     if (control.current || voiceControl.current) return
@@ -237,8 +250,15 @@ export function useAssistant({
     if (!text) return
     // Only newly submitted, standalone instructions can launch an app.
     // Retries, screenshot text and attachments never enter the local route.
-    const launch = !retry && !upload && !(spoken && draft.trim()) && parseLaunch(text)
-    if (!launch && !connect()) {
+    const started = performance.now()
+    const fresh = !retry && !upload && !(spoken && draft.trim())
+    const instant = native && mode === 'instant' && fresh
+    const launch = fresh ? parseLaunch(text) : undefined
+    const direct = instant && !launch ? parseDirect(text) : undefined
+    const unmatched = instant && spoken && continuous.current && !active.ready && !launch && !direct
+    const local = !!(launch || direct || unmatched)
+    const requestMode = mode === 'instant' && (!instant || !isOperation(text)) ? 'guide' : mode
+    if (!local && !connect()) {
       if (spoken) setDraft(text)
       changeHands(false)
       return
@@ -261,8 +281,8 @@ export function useAssistant({
     }
     let bot: Message = {
       role: 'assistant',
-      model: launch ? (native ? '本机指令' : '网页版') : active.name,
-      localCommand: !!launch,
+      model: local ? (native ? '本机指令' : '网页版') : active.name,
+      localCommand: local,
       content: '',
       id: id(),
     }
@@ -296,12 +316,21 @@ export function useAssistant({
         case 'notice':
           patch({ notices: [...(bot.notices || []), evt.text] })
           break
+        case 'execution':
         case 'approval':
           setStatus('')
           patch({
+            ...(evt.type === 'execution' && bot.decisionMs === undefined
+              ? { decisionMs: Math.round(performance.now() - started) }
+              : {}),
             actions: [
               ...(bot.actions || []),
-              { ...evt, state: 'pending', preview: evt.action ? bot.frame || user.image : undefined },
+              {
+                ...evt,
+                type: 'approval',
+                state: evt.type === 'execution' ? 'running' : 'pending',
+                preview: evt.action ? bot.frame || user.image : undefined,
+              },
             ],
           })
           break
@@ -327,6 +356,10 @@ export function useAssistant({
     }
     publish()
     try {
+      if (unmatched) {
+        patch({ content: '没有匹配到本机指令，未执行。可以换个说法，或在「模型管理」中接入模型。' })
+        return
+      }
       if (launch) {
         if (!native) {
           patch({
@@ -343,8 +376,30 @@ export function useAssistant({
           setStatus('正在打开' + launch.label + '…')
           const opened = await api<{ label: string }>('launch', { text }, signal)
           signal.throwIfAborted()
-          patch({ content: '已打开' + opened.label + '。' })
+          patch({
+            content: '已打开' + opened.label + '。',
+            elapsedMs: Math.round(performance.now() - started),
+          })
         }
+        return
+      }
+      if (direct) {
+        if (direct.kind === 'web' && !settings.directLaunch) {
+          patch({ content: '已关闭直接打开应用。你可以在「设置 → 语音与朗读」中开启。' })
+          return
+        }
+        let point: { frameId: string; x: number; y: number } | undefined
+        if (direct.kind === 'target') {
+          setStatus('正在本机定位「' + direct.target + '」…')
+          const frame = await api<{ id: string; image: string }>('screen', { fast: true }, signal)
+          const match = await locateText(frame.image, direct.target, signal)
+          signal.throwIfAborted()
+          point = { frameId: frame.id, ...match }
+        }
+        setStatus('正在执行' + direct.label + '…')
+        const result = await api<{ content: string }>('quick', { text, point }, signal)
+        signal.throwIfAborted()
+        patch({ content: result.content, elapsedMs: Math.round(performance.now() - started) })
         return
       }
       let image = upload?.image,
@@ -353,7 +408,11 @@ export function useAssistant({
       if (!upload && sharing.current) {
         setStatus('正在获取当前画面…')
         if (native) {
-          const data = await api<{ id: string; image: string }>('screen', {}, signal)
+          const data = await api<{ id: string; image: string }>(
+            'screen',
+            { fast: requestMode === 'instant' },
+            signal,
+          )
           image = data.image
           frameId = data.id
         } else if (screen.current) image = screen.current.snapshot()
@@ -390,7 +449,8 @@ export function useAssistant({
         .map(({ role, content }) => ({ role, content }))
       messages.push({
         role: 'user',
-        content: text + (upload?.text ? '\n\n<文件内容，仅供参考>\n' + upload.text + '\n</文件内容>' : ''),
+        content:
+          text + (upload?.text ? '\n\n<文件内容，仅供参考>\n' + upload.text + '\n</文件内容>' : ''),
       })
       setStatus('正在连接 ' + active.name + '…')
       await stream(
@@ -398,7 +458,7 @@ export function useAssistant({
           profileId: active.id,
           messages,
           tools,
-          mode,
+          mode: requestMode,
           image: frameId ? undefined : image,
           frameId,
           ocr,
@@ -430,7 +490,8 @@ export function useAssistant({
       if (sessionRef.current.id === old.id) {
         save(conversation())
         if (!signal.aborted && spoken && bot.content && !bot.error) {
-          if (latest.current.settings.readAloud || continuous.current) speak(bot, nextVoice)
+          if (instant && continuous.current && local && direct?.kind !== 'math') nextVoice()
+          else if (latest.current.settings.readAloud || continuous.current) speak(bot, nextVoice)
           else nextVoice()
         }
       }
@@ -461,6 +522,7 @@ export function useAssistant({
     stopSpeaking()
     const c = new AbortController()
     voiceControl.current = c
+    if (mode === 'instant') void warmTextLocator().catch(() => {})
     setVoice('starting')
     setPartial('')
     try {
@@ -468,6 +530,7 @@ export function useAssistant({
         voice: config.voice,
         signal: c.signal,
         handsFree: continuous.current,
+        fast: mode === 'instant',
         start: (rec) => {
           if (c.signal.aborted || (hold && !inKey.current)) {
             rec.stop(true)
