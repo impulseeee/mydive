@@ -1,0 +1,12 @@
+Aeris uses SenseVoiceSmall for built-in speech recognition.
+
+Model name: SenseVoiceSmall
+Authors: Alibaba Group, FunAudioLLM / FunASR
+Official project: https://github.com/FunAudioLLM/SenseVoice
+Original model: https://huggingface.co/FunAudioLLM/SenseVoiceSmall
+License: FunASR Model Open Source License Agreement v1.1, included here as MODEL_LICENSE.txt
+
+Int8 ONNX conversion: k2-fsa/sherpa-onnx
+Source: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+Inference: sherpa-onnx (Apache 2.0) with Microsoft ONNX Runtime (MIT). See accompanying license files.
+The bundled speech model files are unmodified. The application resamples microphone input to 16 kHz and pads the audio with silence on the device.
