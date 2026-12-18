@@ -1,6 +1,6 @@
 # Aeris · 语音与屏幕助手
 
-[**打开网页版**](https://impulseeee.github.io/mydive/)　·　[下载中心](https://impulseeee.github.io/mydive/download/)　·　[GitHub Releases](https://github.com/impulseeee/mydive/releases/tag/v1.1.0)　·　[桌面版快速上手](QUICKSTART.txt)
+[**打开网页版**](https://impulseeee.github.io/mydive/)　·　[下载中心](https://impulseeee.github.io/mydive/download/)　·　[升级到 1.1.0](https://impulseeee.github.io/mydive/upgrade/)　·　[桌面版快速上手](QUICKSTART.txt)
 
 用语音提问，分享一个窗口，请助手读出画面、标出位置，或者调用你连接的 MCP 工具。支持 DeepSeek、OpenAI 兼容服务、Anthropic 和本地模型。桌面版支持直接用语音打开应用，也可以在你逐步确认后点击、滚动和输入文字。
 
@@ -10,16 +10,18 @@
 
 ## 下载与使用
 
+**获取桌面版 1.1.0**　打开[升级页](https://impulseeee.github.io/mydive/upgrade/)，选择从 [GitHub Releases 1.0.0](https://github.com/impulseeee/mydive/releases/tag/v1.0.0) 下载的原始 ZIP。没有原包时可按页面提示下载，无需先安装旧版。浏览器下载约 13 MiB 更新数据，在本机生成并校验新版完整 ZIP。原包不会上传或被覆盖。请安装最终保存的 **1.1.0** 文件。
+
 | 版本 | 下载 | 启动方式 |
 | --- | --- | --- |
-| 网页版 | [在线打开](https://impulseeee.github.io/mydive/) · [静态网站 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Web.zip) | 在线使用，或按[网页说明](docs/WEB-README.txt)部署 |
-| Windows 10/11，Intel 或 AMD | [Windows x64](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Windows-x64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
-| Windows ARM，例如骁龙电脑 | [Windows ARM64](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Windows-arm64.zip) | 完整解压，再打开 `Aeris/Aeris.exe` |
-| macOS 13 及以上，Apple M 系列 | [macOS Apple 芯片](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-macOS-arm64.zip) | 解压，将 `Aeris.app` 拖到「应用程序」，从那里打开 |
-| macOS 13 及以上，Intel | [macOS Intel](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-macOS-x64.zip) | 同上 |
-| 开发与自托管 | [完整源码 ZIP](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-1.1.0-Source.zip) | 见[从源码运行](#从源码运行) |
+| 网页版 | [在线打开](https://impulseeee.github.io/mydive/) · [静态网站 ZIP](https://impulseeee.github.io/mydive/upgrade/Aeris-1.1.0-Web-Pages.zip) | 在线使用，或按[网页说明](docs/WEB-README.txt)部署 |
+| Windows 10/11，Intel 或 AMD | [Windows x64](https://impulseeee.github.io/mydive/upgrade/?platform=Windows-x64) | 完整解压，再打开 `Aeris/Aeris.exe` |
+| Windows ARM，例如骁龙电脑 | [Windows ARM64](https://impulseeee.github.io/mydive/upgrade/?platform=Windows-arm64) | 完整解压，再打开 `Aeris/Aeris.exe` |
+| macOS 13 及以上，Apple M 系列 | [macOS Apple 芯片](https://impulseeee.github.io/mydive/upgrade/?platform=macOS-arm64) | 解压，将 `Aeris.app` 拖到「应用程序」，从那里打开 |
+| macOS 13 及以上，Intel | [macOS Intel](https://impulseeee.github.io/mydive/upgrade/?platform=macOS-x64) | 同上 |
+| 开发与自托管 | [完整源码 ZIP](https://impulseeee.github.io/mydive/upgrade/Aeris-1.1.0-Source-Pages.zip) | 见[从源码运行](#从源码运行) |
 
-[下载 SHA-256 校验文件](https://github.com/impulseeee/mydive/releases/download/v1.1.0/Aeris-SHA256.txt)
+[下载 SHA-256 校验文件](https://impulseeee.github.io/mydive/upgrade/Aeris-SHA256.txt)
 
 **网页版**　在[模型管理](https://impulseeee.github.io/mydive/#models)中填入自己的密钥。浏览器直接请求所选的 HTTPS 服务，服务端需要允许跨域访问（CORS）。网页不提供共享模型或额度。密钥与 MCP 连接配置只保留在当前页面内存中，刷新后需重新填写。默认不保存会话。
 
@@ -207,7 +209,7 @@ npm run build:pages
 python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-pages
 ```
 
-将 `dist-pages/` 的内容连同 `.nojekyll` 一起放在静态主机上。这个仓库使用 `gh-pages` 分支根目录，源码在 `main` 分支。网页的 `download/` 路径会进入应用下载页。文件清单与发布地址在 `src/pages/release.json` 中。
+将 `dist-pages/` 的内容连同 `.nojekyll` 一起放在静态主机上。这个仓库使用 `gh-pages` 分支根目录，源码在 `main` 分支。网页的 `download/` 路径会进入应用下载页。文件清单与发布地址在 `src/pages/release.json` 中。桌面下载指向 GitHub Pages 上的升级页，静态网页和源码 ZIP 的文件名含 `-Pages`，同时包含本次下载页改动。需要从两版完整安装包重新生成更新数据时，参阅 [生成升级页](scripts/upgrade/README.md)。
 
 网页使用 Streamable HTTP 或 SSE 连接公网 MCP 服务。跨域服务需放行请求来源、HTTP 方法和实际使用的请求头，并按需向浏览器暴露 `Mcp-Session-Id` 等响应头。不支持浏览器直连的服务可使用桌面版或带后端的源码版。
 

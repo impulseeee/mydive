@@ -2,7 +2,7 @@ Aeris 1.1.0  |  静态网页版
 
 在线使用
   https://impulseeee.github.io/mydive/
-  下载与校验文件见 https://github.com/impulseeee/mydive/releases/tag/v1.1.0
+  下载与校验文件见 https://impulseeee.github.io/mydive/download/
 
 在本机打开
   完整解压压缩包，在包含 index.html 的目录打开终端。

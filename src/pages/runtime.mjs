@@ -22,7 +22,15 @@ let state = fresh()
 const owner = uid()
 const gate = approvals()
 let current
-const downloads = release.files.map(({ name, size }) => ({ name, size, url: release.url + name }))
+const downloads = release.files.map(({ name, size }) => {
+  const platform = name.match(/-((?:macOS|Windows)-(?:arm64|x64))\.zip$/)?.[1]
+  const upgrade = !!(release.upgrade && platform)
+  // The staged website and source include this download flow. Their archives
+  // have distinct names so the immutable v1.1.0 release ZIPs stay unambiguous.
+  if (release.upgrade) name = name.replace(/-(Web|Source)\.zip$/, '-$1-Pages.zip')
+  const url = upgrade ? release.upgrade + '?platform=' + platform : (release.upgrade || release.url) + name
+  return { name, size, url, upgrade }
+})
 function view() {
   const { key, ...voice } = state.voice
   const active = speechConfig(state)

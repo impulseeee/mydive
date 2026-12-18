@@ -67,15 +67,20 @@ async function ask(page, q) {
   await input(page, '输入消息').fill(q)
   await button(page, '发送').click()
 }
-test('静态网页可在仓库子路径打开下载页，所有下载指向指定的 GitHub Release', async ({ page }) => {
+test('静态网页可打开子路径下载页，桌面升级和直接下载的链接正确', async ({ page }) => {
   await page.goto(root + 'download/')
   await expect(page.getByRole('heading', { name: '下载 Aeris' })).toBeVisible()
   const files = await page.locator('a.download-item').evaluateAll((els) => els.map((a) => a.href))
-  const base = 'https://github.com/impulseeee/mydive/releases/download/v1.1.0/'
-  const names = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64', 'Web', 'Source'].map(
-    (s) => 'Aeris-1.1.0-' + s + '.zip',
-  )
-  expect(files).toEqual([...names, 'Aeris-SHA256.txt'].map((name) => base + name))
+  const base = 'https://impulseeee.github.io/mydive/upgrade/'
+  const platforms = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64']
+  expect(files).toEqual([
+    ...platforms.map((name) => base + '?platform=' + name),
+    base + 'Aeris-1.1.0-Web-Pages.zip',
+    base + 'Aeris-1.1.0-Source-Pages.zip',
+    base + 'Aeris-SHA256.txt',
+  ])
+  await expect(page.locator('a.download-item:not([download])')).toHaveCount(4)
+  await expect(page.locator('a.download-item[download]')).toHaveCount(3)
   await button(page, '语音助手').click()
   await expect(page).toHaveURL(root)
   await page.goBack()

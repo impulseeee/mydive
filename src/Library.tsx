@@ -647,6 +647,7 @@ export function HistoryPage({
 }
 export function Downloads({ config }: { config: Config }) {
   const pages = config.platform === 'pages'
+  const upgrade = pages && config.downloads.some((item) => item.upgrade)
   const order = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64', '-Web', 'Source', 'SHA256']
   const rank = (name: string) => order.findIndex((item) => name.includes(item))
   return (
@@ -654,9 +655,11 @@ export function Downloads({ config }: { config: Config }) {
       <PageTitle
         title={pages ? '下载 Aeris' : '下载桌面版'}
         description={
-          pages
-            ? '获取 Windows、macOS 桌面版、可独立部署的网页版及完整源码。'
-            : '在 Windows 和 macOS 上用全局快捷键唤起助手，并逐步确认鼠标和键盘操作。'
+          upgrade
+            ? '选择电脑版本，用 1.0.0 原包生成 1.1.0 安装包。没有原包也可以在下一步下载。'
+            : pages
+              ? '获取 Windows、macOS 桌面版、可独立部署的网页版及完整源码。'
+              : '在 Windows 和 macOS 上用全局快捷键唤起助手，并逐步确认鼠标和键盘操作。'
         }
       >
         {pages && (
@@ -664,7 +667,11 @@ export function Downloads({ config }: { config: Config }) {
             className="btn small"
             target="_blank"
             rel="noopener noreferrer"
-            href="https://github.com/impulseeee/mydive/releases/tag/v1.1.0"
+            href={
+              upgrade
+                ? 'https://github.com/impulseeee/mydive/tree/v1.1.0'
+                : 'https://github.com/impulseeee/mydive/releases/tag/v1.1.0'
+            }
           >
             v1.1.0 <ExternalLink />
           </a>
@@ -692,7 +699,7 @@ export function Downloads({ config }: { config: Config }) {
                 key={d.name}
                 className="record download-item"
                 href={d.url}
-                download
+                download={d.upgrade ? undefined : true}
                 target={pages ? '_blank' : undefined}
                 rel="noopener noreferrer"
               >
@@ -713,11 +720,11 @@ export function Downloads({ config }: { config: Config }) {
                   <h3>{label}</h3>
                   <p>
                     <span className="download-name">{d.name}</span>
-                    <span className="download-format">
-                      {d.name.endsWith('.zip') ? 'ZIP' : 'TXT'}
-                    </span> ·{' '}
+                    <span className="download-format">{d.name.endsWith('.zip') ? 'ZIP' : 'TXT'}</span> ·{' '}
                     {!d.size
-                      ? 'GitHub Releases'
+                      ? upgrade
+                        ? 'GitHub Pages'
+                        : 'GitHub Releases'
                       : d.size > 1048576
                         ? (d.size / 1048576).toFixed(1) + ' MiB'
                         : Math.ceil(d.size / 1024) + ' KiB'}
@@ -725,7 +732,7 @@ export function Downloads({ config }: { config: Config }) {
                 </div>
                 <span className="btn small">
                   <ArrowDownToLine />
-                  下载
+                  {d.upgrade ? '获取新版' : '下载'}
                 </span>
               </a>
             )
@@ -757,7 +764,7 @@ export function Downloads({ config }: { config: Config }) {
         <Info />
         <p>
           解压后打开
-          Aeris。仅在使用时授予麦克风、录屏和辅助功能权限。桌面版需单独配置模型，不会自动同步网页版的密钥或会话。
+          Aeris。仅在使用时授予麦克风、录屏和辅助功能权限。说「打开浏览器」无需配置模型。桌面版与网页版的密钥和会话相互独立。
         </p>
       </div>
     </div>
