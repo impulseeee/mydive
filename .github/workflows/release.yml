@@ -1,0 +1,24 @@
+name: Aeris Release
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency:
+  group: aeris-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'impulseeee/mydive' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release safeguards offline
+        run: python3 -BI -m unittest discover -b -s scripts/release
+      - name: Assemble and verify all seven files
+        run: python3 -I scripts/release/publish.py prepare
+      - name: Upload missing files and verify public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/release/publish.py publish
