@@ -63,12 +63,15 @@ export default defineConfig(
         },
         generateBundle() {
           this.emitFile({ type: 'asset', fileName: '.nojekyll', source: '' })
-          this.emitFile({
-            type: 'asset',
-            fileName: 'download/index.html',
-            source:
-              '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="../aeris.svg"><meta http-equiv="refresh" content="0;url=../#download"><title>下载 Aeris</title></head><body><a href="../#download">打开下载页</a></body></html>',
-          })
+          // Existing bookmarks to the upgrade page also lead to the full installers.
+          for (const folder of ['download', 'upgrade']) {
+            this.emitFile({
+              type: 'asset',
+              fileName: folder + '/index.html',
+              source:
+                '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="../aeris.svg"><meta http-equiv="refresh" content="0;url=../#download"><title>下载 Aeris</title></head><body><a href="../#download">打开下载页</a></body></html>',
+            })
+          }
           this.emitFile({
             type: 'asset',
             fileName: 'WEB-README.txt',

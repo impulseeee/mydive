@@ -667,7 +667,6 @@ export function HistoryPage({
 }
 export function Downloads({ config }: { config: Config }) {
   const pages = config.platform === 'pages'
-  const upgrade = pages && config.downloads.some((item) => item.upgrade)
   const order = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64', '-Web', 'Source', 'SHA256']
   const rank = (name: string) => order.findIndex((item) => name.includes(item))
   return (
@@ -675,11 +674,9 @@ export function Downloads({ config }: { config: Config }) {
       <PageTitle
         title={pages ? '下载 Aeris' : '下载桌面版'}
         description={
-          upgrade
-            ? '选择电脑版本，用 1.0.0 或 1.1.0 原包生成 1.2.0 安装包。没有原包也可以在下一步下载。'
-            : pages
-              ? '获取 Windows、macOS 桌面版、可独立部署的网页版及完整源码。'
-              : '在 Windows 和 macOS 上用全局快捷键唤起助手，直接执行语音和文字指令。'
+          pages
+            ? '选择与你电脑匹配的完整安装包，下载后直接解压使用。无需旧版文件。'
+            : '在 Windows 和 macOS 上用全局快捷键唤起助手，直接执行语音和文字指令。'
         }
       >
         {pages && (
@@ -687,11 +684,7 @@ export function Downloads({ config }: { config: Config }) {
             className="btn small"
             target="_blank"
             rel="noopener noreferrer"
-            href={
-              upgrade
-                ? 'https://github.com/impulseeee/mydive/tree/v1.2.0'
-                : 'https://github.com/impulseeee/mydive/releases/tag/v1.2.0'
-            }
+            href="https://github.com/impulseeee/mydive/releases/tag/v1.2.0"
           >
             v1.2.0 <ExternalLink />
           </a>
@@ -719,7 +712,7 @@ export function Downloads({ config }: { config: Config }) {
                 key={d.name}
                 className="record download-item"
                 href={d.url}
-                download={d.upgrade ? undefined : true}
+                download={d.name}
                 target={pages ? '_blank' : undefined}
                 rel="noopener noreferrer"
               >
@@ -744,9 +737,7 @@ export function Downloads({ config }: { config: Config }) {
                       {d.name.endsWith('.zip') ? 'ZIP' : 'TXT'}
                     </span> ·{' '}
                     {!d.size
-                      ? upgrade
-                        ? 'GitHub Pages'
-                        : 'GitHub Releases'
+                      ? 'GitHub Releases'
                       : d.size > 1048576
                         ? (d.size / 1048576).toFixed(1) + ' MiB'
                         : Math.ceil(d.size / 1024) + ' KiB'}
@@ -754,7 +745,7 @@ export function Downloads({ config }: { config: Config }) {
                 </div>
                 <span className="btn small">
                   <ArrowDownToLine />
-                  {d.upgrade ? '获取新版' : '下载'}
+                  下载
                 </span>
               </a>
             )

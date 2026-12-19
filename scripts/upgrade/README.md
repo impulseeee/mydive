@@ -1,6 +1,6 @@
 # 桌面版离线合成与校验
 
-[升级页](https://impulseeee.github.io/mydive/upgrade/) 将用户选择的 1.0.0 或 1.1.0 桌面 ZIP 与同架构的更新数据合成为 1.2.0 ZIP。已有原包时只需下载对应的增量数据。没有旧包时，可以在页面上取得对应的 GitHub Release 原包，无需安装。
+[官方下载中心](https://impulseeee.github.io/mydive/download/) 直接提供各平台的完整安装包。本目录保留旧版增量更新生成器，供需要复现历史分发流程的开发者使用。生成器将用户选择的 1.0.0 或 1.1.0 桌面 ZIP 与同架构的更新数据合成为 1.2.0 ZIP。已有原包时只需下载对应的增量数据。没有旧包时，可以在页面上取得对应的 GitHub Release 原包，无需安装。
 
 浏览器只从同一站点获取分块清单和一份更新数据。它会依次检查旧包、更新数据和生成文件的长度与 SHA-256。验证通过后才提供下载。原文件不会上传、解压、运行或被修改。页面需要支持 Web Crypto 的现代桌面浏览器，建议使用 HTTPS。校验值可以核对文件是否完整，无法替代代码签名或 Apple 公证。
 
@@ -20,4 +20,4 @@ python3 scripts/upgrade/generate.py release/old release/new dist-pages/upgrade
 
 运行 `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-pages`，在本机打开 `http://127.0.0.1:4173/upgrade/` 验证。运行 `npm run test:ui` 会先重新生成 `dist-pages`，应当在最后生成更新数据前执行。
 
-网站的下载链接设置在 `src/pages/release.json`。部署到其他域名时可修改 `upgrade` 地址。GitHub Release 全部附件公开可用后，可以将 `upgrade` 设为空字符串，重新构建即可切换到 `url` 指定的完整版下载。
+正式网站的下载链接设置在 `src/pages/release.json` 中。发布正式网站时只需使用 `npm run build:pages` 的输出。若要单独测试增量更新功能，请在单独的构建目录运行以上步骤。

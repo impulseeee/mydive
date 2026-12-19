@@ -56,7 +56,7 @@ export type Config = {
   desktop: boolean
   platform: string
   local: boolean
-  downloads: { name: string; size: number; url: string; upgrade?: boolean }[]
+  downloads: { name: string; size: number; url: string }[]
   capabilities?: {
     bridge: boolean
     command: string

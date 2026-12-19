@@ -67,20 +67,20 @@ async function ask(page, q) {
   await input(page, '输入消息').fill(q)
   await button(page, '发送').click()
 }
-test('静态网页可打开子路径下载页，桌面升级和直接下载的链接正确', async ({ page }) => {
+test('下载中心的四种完整安装包、网页、源码及校验文件均直达 GitHub Release', async ({ page }) => {
   await page.goto(root + 'download/')
   await expect(page.getByRole('heading', { name: '下载 Aeris' })).toBeVisible()
   const files = await page.locator('a.download-item').evaluateAll((els) => els.map((a) => a.href))
-  const base = 'https://impulseeee.github.io/mydive/upgrade/'
+  const base = 'https://github.com/impulseeee/mydive/releases/download/v1.2.0/'
   const platforms = ['Windows-x64', 'Windows-arm64', 'macOS-arm64', 'macOS-x64']
   expect(files).toEqual([
-    ...platforms.map((name) => base + '?platform=' + name),
-    base + 'Aeris-1.2.0-Web-Pages.zip',
-    base + 'Aeris-1.2.0-Source-Pages.zip',
+    ...platforms.map((name) => base + 'Aeris-1.2.0-' + name + '.zip'),
+    base + 'Aeris-1.2.0-Web.zip',
+    base + 'Aeris-1.2.0-Source.zip',
     base + 'Aeris-SHA256.txt',
   ])
-  await expect(page.locator('a.download-item:not([download])')).toHaveCount(4)
-  await expect(page.locator('a.download-item[download]')).toHaveCount(3)
+  await expect(page.locator('a.download-item[download]')).toHaveCount(7)
+  await expect(page.getByText(/选择原包|生成安装包|获取新版/)).toHaveCount(0)
   await button(page, '语音助手').click()
   await expect(page).toHaveURL(root)
   await page.goBack()
@@ -88,6 +88,14 @@ test('静态网页可打开子路径下载页，桌面升级和直接下载的�
   await page.setViewportSize({ width: 360, height: 700 })
   await button(page, '返回助手').click()
   await expect(button(page, '开始说话')).toBeVisible()
+})
+test('旧升级链接也进入完整安装包下载页，无需选择旧 ZIP', async ({ page }) => {
+  await page.goto(root + 'upgrade/?platform=macOS-arm64')
+  await expect(page.getByRole('heading', { name: '下载 Aeris' })).toBeVisible()
+  await expect(page.locator('a.download-item[download$=".zip"]')).toHaveCount(6)
+  await expect(page.locator('a.download-item[href*="/upgrade/"]')).toHaveCount(0)
+  await expect(page.locator('.sub-page input[type=file], #picker, #choose')).toHaveCount(0)
+  await expect(page.getByText(/选择原包|生成安装包|获取新版/)).toHaveCount(0)
 })
 test('网页版对本机启动请求说明限制，提供真实的新标签入口，不调用对话接口', async ({ page }) => {
   await page.goto(root)
