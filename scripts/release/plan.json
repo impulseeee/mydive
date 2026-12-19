@@ -1,0 +1,38 @@
+{
+  "version": "1.2.0",
+  "release_id": 487736350,
+  "commit": "e98b25967f22585768d8239dd6e96bf3ff869f37",
+  "inputs_commit": "248110f0947a3fd7b252740fd4ff69760e8c7ca1",
+  "original_notes_sha256": "f4655926491bbac5bc60a769309197e216a732b82975c3bfcb3ea4178ea0b0c0",
+  "blocks_sha256": "cde6ae8160853b43942e8944f1899a0f55ede2db8a244ce0343de48431688d24",
+  "assets": {
+    "Aeris-1.2.0-Source.zip": {
+      "size": 854814,
+      "sha256": "e6494d49d3bbb54ffa633d697a423e7ce10a34db86a35140ad01925694badb8a"
+    },
+    "Aeris-1.2.0-Web.zip": {
+      "size": 9504471,
+      "sha256": "792eeaeda99ebbb1b3f9307bb084415c99c167306be959d0f50f2d4034cc50f5"
+    },
+    "Aeris-1.2.0-Windows-arm64.zip": {
+      "size": 339027630,
+      "sha256": "fe192ab1d07671a2a47351464c332d260d29af1bf94086cacd7c7e8940f47133"
+    },
+    "Aeris-1.2.0-Windows-x64.zip": {
+      "size": 341833053,
+      "sha256": "c6d91d472d3e0b0030759445fa710a28c073bbcfa06994e5dc40caea609c09f7"
+    },
+    "Aeris-1.2.0-macOS-arm64.zip": {
+      "size": 305607135,
+      "sha256": "84e3271367228dba1287bad1bb246376a9c66f23f3dca3aa1063c9c7bea4ee63"
+    },
+    "Aeris-1.2.0-macOS-x64.zip": {
+      "size": 313089321,
+      "sha256": "23e9cabe999fe26af4e706c3412442f792fb63d5e59c2984bcafa4f5ef8f231a"
+    },
+    "Aeris-SHA256.txt": {
+      "size": 551,
+      "sha256": "e9792857a6068224ea997993c5a191c21b3c24cbb01516b7dc24ac3038ac3e67"
+    }
+  }
+}
